@@ -1007,7 +1007,12 @@ export class CrewmateCards {
         task.id,
         id,
         input.allows && allowsOffer
-          ? { offer: allowsOffer, action: input.allows.action, covers: input.allows.covers.trim() }
+          ? {
+              offer: allowsOffer,
+              action: input.allows.action,
+              covers: input.allows.covers.trim(),
+              ...(input.allows.gate?.trim() ? { gate: input.allows.gate.trim() } : {}),
+            }
           : undefined,
       );
       if (input.validationDecision) {
