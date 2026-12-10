@@ -73336,6 +73336,21 @@
                                 "runId",
                                 "computer"
                               ]
+                            },
+                            "opened": {
+                              "type": "object",
+                              "properties": {
+                                "runId": {
+                                  "type": "string"
+                                },
+                                "computer": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "runId",
+                                "computer"
+                              ]
                             }
                           },
                           "required": [
@@ -75596,6 +75611,21 @@
                           "runId",
                           "computer"
                         ]
+                      },
+                      "opened": {
+                        "type": "object",
+                        "properties": {
+                          "runId": {
+                            "type": "string"
+                          },
+                          "computer": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "runId",
+                          "computer"
+                        ]
                       }
                     },
                     "required": [
@@ -77747,6 +77777,21 @@
                               ]
                             },
                             "ran": {
+                              "type": "object",
+                              "properties": {
+                                "runId": {
+                                  "type": "string"
+                                },
+                                "computer": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "runId",
+                                "computer"
+                              ]
+                            },
+                            "opened": {
                               "type": "object",
                               "properties": {
                                 "runId": {
@@ -85051,6 +85096,21 @@
                             "runId",
                             "computer"
                           ]
+                        },
+                        "opened": {
+                          "type": "object",
+                          "properties": {
+                            "runId": {
+                              "type": "string"
+                            },
+                            "computer": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "runId",
+                            "computer"
+                          ]
                         }
                       },
                       "required": [
@@ -87200,6 +87260,21 @@
                           ]
                         },
                         "ran": {
+                          "type": "object",
+                          "properties": {
+                            "runId": {
+                              "type": "string"
+                            },
+                            "computer": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "runId",
+                            "computer"
+                          ]
+                        },
+                        "opened": {
                           "type": "object",
                           "properties": {
                             "runId": {
@@ -156496,6 +156571,21 @@
                                 "runId",
                                 "computer"
                               ]
+                            },
+                            "opened": {
+                              "type": "object",
+                              "properties": {
+                                "runId": {
+                                  "type": "string"
+                                },
+                                "computer": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "runId",
+                                "computer"
+                              ]
                             }
                           },
                           "required": [
@@ -158694,6 +158784,21 @@
                               ]
                             },
                             "ran": {
+                              "type": "object",
+                              "properties": {
+                                "runId": {
+                                  "type": "string"
+                                },
+                                "computer": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "runId",
+                                "computer"
+                              ]
+                            },
+                            "opened": {
                               "type": "object",
                               "properties": {
                                 "runId": {
