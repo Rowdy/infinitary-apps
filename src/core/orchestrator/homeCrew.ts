@@ -300,8 +300,8 @@ export function startHomeCrew({
     policyOf: (taskId) => taskPolicy(later.port(), tasks.get(taskId)?.deviceId ?? null),
     summaryPoint: () => settings.getSummaryPoint(),
     crewApproval,
-    actionGate: (taskId, machineId, action, signal) =>
-      actionGate.decide(taskId, machineId, action, signal),
+    actionGate: (taskId, machineId, action, signal, approval) =>
+      actionGate.decide(taskId, machineId, action, signal, approval),
     ...(webSearch ? { webSearch } : {}),
     personalVersion: async (plugins) => (await homePersonalSet.current(plugins)).version,
     runbooks,
