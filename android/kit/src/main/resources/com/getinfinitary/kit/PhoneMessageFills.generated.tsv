@@ -5095,6 +5095,58 @@ settingsGeneralTasksPurged	count	count
 settingsGeneralYourPanels		
 settingsGeneralYourPanelsOn		
 settingsGeneralYourPanelsSafeMode		
+settingsHooks		
+settingsHooksAfter		
+settingsHooksBefore		
+settingsHooksCallsApp		
+settingsHooksCallsEdit		
+settingsHooksCallsEvery		
+settingsHooksCallsPattern	pattern	
+settingsHooksCallsRead		
+settingsHooksCallsSearch		
+settingsHooksCallsShell		
+settingsHooksCallsWeb		
+settingsHooksCallsWrite		
+settingsHooksChangedNote		
+settingsHooksDescription		
+settingsHooksFile	fingerprint,path	
+settingsHooksFoundIn	file,source	
+settingsHooksNone		
+settingsHooksNotRunEvent		
+settingsHooksNotRunLargeFile		
+settingsHooksNotRunLongCommand		
+settingsHooksNotRunMatcher		
+settingsHooksNotRunNoCommand		
+settingsHooksNotRunTimeout		
+settingsHooksNotRunTooMany		
+settingsHooksNotRunType		
+settingsHooksRefusedCannotRun		
+settingsHooksRefusedChanged		
+settingsHooksRefusedGone		
+settingsHooksRefusedOff		
+settingsHooksRefusedUnreadable		
+settingsHooksRemove		
+settingsHooksRemovedNote		
+settingsHooksSourceProject	project	
+settingsHooksSourceProjectLocal	project	
+settingsHooksSourceSettings		
+settingsHooksSourceUser		
+settingsHooksStateChanged		
+settingsHooksStateNotRun		
+settingsHooksStateOff		
+settingsHooksStateOn		
+settingsHooksStateRemoved		
+settingsHooksTimeLimit	seconds	
+settingsHooksTurnOff		
+settingsHooksTurnOn		
+settingsHooksTurnOnAgain		
+settingsHooksWhenCalls	calls,when	
+settingsHooksWrite		
+settingsHooksWriteAdd		
+settingsHooksWriteCommand		
+settingsHooksWriteMatcher		
+settingsHooksWriteTimeout	seconds	
+settingsHooksWriteWhen		
 settingsIntegrationsActionCount	count	count
 settingsIntegrationsActionsLabel	name	
 settingsIntegrationsAs	account	

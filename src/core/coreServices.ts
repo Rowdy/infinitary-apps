@@ -383,6 +383,8 @@ export type CoreServices = {
   webSearchKeys: SearchKeys;
   /** This computer's administrator policy (docs/managed-policy.md). */
   policy: ManagedPolicyOwner;
+  /** The person's own hooks for crew work, Settings, General's Hooks row (docs/hooks.md). */
+  hooks: import("./hooks/homeHooks").HomeHooks;
   /**
    * How a Claude Code policy on this computer sets the mode Claude runs in,
    * read fresh, or null when its Claude settings cannot be read.
