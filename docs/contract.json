@@ -139138,7 +139138,7 @@
                   },
                   "input": {
                     "type": "string",
-                    "maxLength": 8064
+                    "maxLength": 100064
                   },
                   "key": {
                     "type": "string",
@@ -139152,6 +139152,10 @@
                       "edit",
                       "app"
                     ]
+                  },
+                  "cut": {
+                    "type": "boolean",
+                    "const": true
                   },
                   "held": {
                     "type": "boolean",
