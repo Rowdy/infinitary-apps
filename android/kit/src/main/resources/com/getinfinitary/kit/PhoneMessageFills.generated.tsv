@@ -5110,7 +5110,10 @@ settingsHooksCallsWrite
 settingsHooksChangedNote		
 settingsHooksDescription		
 settingsHooksFile	fingerprint,path	
+settingsHooksFileNotText		
+settingsHooksFileUnreadable		
 settingsHooksFoundIn	file,source	
+settingsHooksHideFile		
 settingsHooksNone		
 settingsHooksNotRunEvent		
 settingsHooksNotRunLargeFile		
@@ -5120,6 +5123,8 @@ settingsHooksNotRunNoCommand
 settingsHooksNotRunTimeout		
 settingsHooksNotRunTooMany		
 settingsHooksNotRunType		
+settingsHooksNotRunWorkingCopyFile		
+settingsHooksReadFile		
 settingsHooksRefusedCannotRun		
 settingsHooksRefusedChanged		
 settingsHooksRefusedGone		
@@ -5141,6 +5146,7 @@ settingsHooksTurnOff
 settingsHooksTurnOn		
 settingsHooksTurnOnAgain		
 settingsHooksWhenCalls	calls,when	
+settingsHooksWhere		
 settingsHooksWrite		
 settingsHooksWriteAdd		
 settingsHooksWriteCommand		

@@ -5116,7 +5116,10 @@ public enum PhoneMessages {
     public static func `settingsHooksChangedNote`() -> String { PhoneWords.format("settingsHooksChangedNote", []) }
     public static func `settingsHooksDescription`() -> String { PhoneWords.format("settingsHooksDescription", []) }
     public static func `settingsHooksFile`(`fingerprint`: String, `path`: String) -> String { PhoneWords.format("settingsHooksFile", [`fingerprint`, `path`]) }
+    public static func `settingsHooksFileNotText`() -> String { PhoneWords.format("settingsHooksFileNotText", []) }
+    public static func `settingsHooksFileUnreadable`() -> String { PhoneWords.format("settingsHooksFileUnreadable", []) }
     public static func `settingsHooksFoundIn`(`file`: String, `source`: String) -> String { PhoneWords.format("settingsHooksFoundIn", [`file`, `source`]) }
+    public static func `settingsHooksHideFile`() -> String { PhoneWords.format("settingsHooksHideFile", []) }
     public static func `settingsHooksNone`() -> String { PhoneWords.format("settingsHooksNone", []) }
     public static func `settingsHooksNotRunEvent`() -> String { PhoneWords.format("settingsHooksNotRunEvent", []) }
     public static func `settingsHooksNotRunLargeFile`() -> String { PhoneWords.format("settingsHooksNotRunLargeFile", []) }
@@ -5126,6 +5129,8 @@ public enum PhoneMessages {
     public static func `settingsHooksNotRunTimeout`() -> String { PhoneWords.format("settingsHooksNotRunTimeout", []) }
     public static func `settingsHooksNotRunTooMany`() -> String { PhoneWords.format("settingsHooksNotRunTooMany", []) }
     public static func `settingsHooksNotRunType`() -> String { PhoneWords.format("settingsHooksNotRunType", []) }
+    public static func `settingsHooksNotRunWorkingCopyFile`() -> String { PhoneWords.format("settingsHooksNotRunWorkingCopyFile", []) }
+    public static func `settingsHooksReadFile`() -> String { PhoneWords.format("settingsHooksReadFile", []) }
     public static func `settingsHooksRefusedCannotRun`() -> String { PhoneWords.format("settingsHooksRefusedCannotRun", []) }
     public static func `settingsHooksRefusedChanged`() -> String { PhoneWords.format("settingsHooksRefusedChanged", []) }
     public static func `settingsHooksRefusedGone`() -> String { PhoneWords.format("settingsHooksRefusedGone", []) }
@@ -5147,6 +5152,7 @@ public enum PhoneMessages {
     public static func `settingsHooksTurnOn`() -> String { PhoneWords.format("settingsHooksTurnOn", []) }
     public static func `settingsHooksTurnOnAgain`() -> String { PhoneWords.format("settingsHooksTurnOnAgain", []) }
     public static func `settingsHooksWhenCalls`(`calls`: String, `when`: String) -> String { PhoneWords.format("settingsHooksWhenCalls", [`calls`, `when`]) }
+    public static func `settingsHooksWhere`() -> String { PhoneWords.format("settingsHooksWhere", []) }
     public static func `settingsHooksWrite`() -> String { PhoneWords.format("settingsHooksWrite", []) }
     public static func `settingsHooksWriteAdd`() -> String { PhoneWords.format("settingsHooksWriteAdd", []) }
     public static func `settingsHooksWriteCommand`() -> String { PhoneWords.format("settingsHooksWriteCommand", []) }
@@ -12252,7 +12258,10 @@ extension PhoneWords {
         "settingsHooksChangedNote": [],
         "settingsHooksDescription": [],
         "settingsHooksFile": ["fingerprint", "path"],
+        "settingsHooksFileNotText": [],
+        "settingsHooksFileUnreadable": [],
         "settingsHooksFoundIn": ["file", "source"],
+        "settingsHooksHideFile": [],
         "settingsHooksNone": [],
         "settingsHooksNotRunEvent": [],
         "settingsHooksNotRunLargeFile": [],
@@ -12262,6 +12271,8 @@ extension PhoneWords {
         "settingsHooksNotRunTimeout": [],
         "settingsHooksNotRunTooMany": [],
         "settingsHooksNotRunType": [],
+        "settingsHooksNotRunWorkingCopyFile": [],
+        "settingsHooksReadFile": [],
         "settingsHooksRefusedCannotRun": [],
         "settingsHooksRefusedChanged": [],
         "settingsHooksRefusedGone": [],
@@ -12283,6 +12294,7 @@ extension PhoneWords {
         "settingsHooksTurnOn": [],
         "settingsHooksTurnOnAgain": [],
         "settingsHooksWhenCalls": ["calls", "when"],
+        "settingsHooksWhere": [],
         "settingsHooksWrite": [],
         "settingsHooksWriteAdd": [],
         "settingsHooksWriteCommand": [],

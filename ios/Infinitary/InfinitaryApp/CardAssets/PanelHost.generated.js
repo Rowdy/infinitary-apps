@@ -6470,6 +6470,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "delete-outside": ["destructive", "Deletes saved Google content"],
     "integration-settings": true,
     "integration-action-rule": ["consent", "An action's allowance is the captain's consent"],
+    hooks: ["consent", "Only the captain's click in Settings turns a hook on"],
     "integration-key": ["credential", "An integration's key"],
     "integration-check": true,
     "forge-commit-identity": [
@@ -136454,6 +136455,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${path} · ${fingerprint2}`;
   }
+  function settingsHooksFileNotText() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف ليس نصًا.`;
+      case "de":
+        return `Diese Datei ist kein Text.`;
+      case "es":
+        return `Este archivo no es texto.`;
+      case "fr":
+        return `Ce fichier n'est pas du texte.`;
+      case "ja":
+        return `このファイルはテキストではありません。`;
+      case "ko":
+        return `이 파일은 텍스트가 아니에요.`;
+      case "pt-BR":
+        return `Este arquivo não é texto.`;
+      case "ru":
+        return `Этот файл не текстовый.`;
+      case "vi":
+        return `Tệp này không phải văn bản.`;
+      case "zh-Hans":
+        return `此文件不是文本。`;
+      case "zh-Hant":
+        return `此檔案不是文字。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé îš ñöţ ţéẋţ. ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file is not text.‬`;
+    }
+    return `This file is not text.`;
+  }
+  function settingsHooksFileUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّرت قراءة هذا الملف.`;
+      case "de":
+        return `Diese Datei konnte nicht gelesen werden.`;
+      case "es":
+        return `No se pudo leer este archivo.`;
+      case "fr":
+        return `Ce fichier n'a pas pu être lu.`;
+      case "ja":
+        return `このファイルを読めませんでした。`;
+      case "ko":
+        return `이 파일을 읽을 수 없었어요.`;
+      case "pt-BR":
+        return `Não foi possível ler este arquivo.`;
+      case "ru":
+        return `Не удалось прочитать этот файл.`;
+      case "vi":
+        return `Không đọc được tệp này.`;
+      case "zh-Hans":
+        return `无法读取此文件。`;
+      case "zh-Hant":
+        return `無法讀取此檔案。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé çöûļð ñöţ ƀé ŕéáð. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file could not be read.‬`;
+    }
+    return `This file could not be read.`;
+  }
   function settingsHooksFoundIn(input2) {
     const file = input2.file;
     const source = input2.source;
@@ -136486,6 +136549,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${source}‮, in ‬${file}`;
     }
     return `${source}, in ${file}`;
+  }
+  function settingsHooksHideFile() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إخفاء`;
+      case "de":
+        return `Ausblenden`;
+      case "es":
+        return `Ocultar`;
+      case "fr":
+        return `Masquer`;
+      case "ja":
+        return `隠す`;
+      case "ko":
+        return `숨기기`;
+      case "pt-BR":
+        return `Ocultar`;
+      case "ru":
+        return `Скрыть`;
+      case "vi":
+        return `Ẩn`;
+      case "zh-Hans":
+        return `隐藏`;
+      case "zh-Hant":
+        return `隱藏`;
+      case "en-XA":
+        return `[Ĥîðé ~~]`;
+      case "ar-XB":
+        return `‮Hide‬`;
+    }
+    return `Hide`;
   }
   function settingsHooksNone() {
     switch (currentLanguage()) {
@@ -136676,33 +136770,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsHooksNotRunTimeout() {
     switch (currentLanguage()) {
       case "ar":
-        return `مهلته ليست عددًا موجبًا من الثواني.`;
+        return `مهلته ليست بين ثانية واحدة و10 دقائق.`;
       case "de":
-        return `Sein Zeitlimit ist keine positive Zahl von Sekunden.`;
+        return `Sein Zeitlimit liegt nicht zwischen 1 Sekunde und 10 Minuten.`;
       case "es":
-        return `Su límite de tiempo no es un número positivo de segundos.`;
+        return `Su límite de tiempo no está entre 1 segundo y 10 minutos.`;
       case "fr":
-        return `Son délai maximal n’est pas un nombre positif de secondes.`;
+        return `Son délai maximal n’est pas compris entre 1 seconde et 10 minutes.`;
       case "ja":
-        return `制限時間が正の秒数ではありません。`;
+        return `制限時間が1秒から10分の範囲にありません。`;
       case "ko":
-        return `제한 시간이 양수 초가 아니에요.`;
+        return `제한 시간이 1초에서 10분 사이가 아니에요.`;
       case "pt-BR":
-        return `O limite de tempo dele não é um número positivo de segundos.`;
+        return `O limite de tempo dele não está entre 1 segundo e 10 minutos.`;
       case "ru":
-        return `Его лимит времени не является положительным числом секунд.`;
+        return `Его лимит времени выходит за пределы от 1 секунды до 10 минут.`;
       case "vi":
-        return `Giới hạn thời gian của nó không phải là số giây dương.`;
+        return `Giới hạn thời gian của nó không nằm trong khoảng 1 giây đến 10 phút.`;
       case "zh-Hans":
-        return `它的时间限制不是正数秒。`;
+        return `它的时间限制不在 1 秒到 10 分钟之间。`;
       case "zh-Hant":
-        return `它的時間限制不是正數秒。`;
+        return `它的時間限制不在 1 秒到 10 分鐘之間。`;
       case "en-XA":
-        return `[Îţš ţîɱé ļîɱîţ îš ñöţ á þöšîţîṽé ñûɱƀéŕ öƒ šéçöñðš. ~~~~~~~~~~~~~~~~~]`;
+        return `[Îţš ţîɱé ļîɱîţ îš ñöţ ƀéţŵééñ 1 šéçöñð áñð 10 ɱîñûţéš. ~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Its time limit is not a positive number of seconds.‬`;
+        return `‮Its time limit is not between 1 second and 10 minutes.‬`;
     }
-    return `Its time limit is not a positive number of seconds.`;
+    return `Its time limit is not between 1 second and 10 minutes.`;
   }
   function settingsHooksNotRunTooMany() {
     switch (currentLanguage()) {
@@ -136765,6 +136859,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Infinitary runs only command hooks.‬`;
     }
     return `Infinitary runs only command hooks.`;
+  }
+  function settingsHooksNotRunWorkingCopyFile() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يذكر أمره ملفًا في المشروع لا يستطيع Infinitary الاحتفاظ بنسخة منه، فتحدد نسخة العمل لدى أحد أفراد الطاقم ما يعمل.`;
+      case "de":
+        return `Sein Befehl nennt eine Projektdatei, von der Infinitary keine Kopie behalten kann, also würde die Arbeitskopie eines Crewmitglieds bestimmen, was läuft.`;
+      case "es":
+        return `Su comando indica un archivo del proyecto del que Infinitary no puede guardar copia, así que la copia de trabajo de un tripulante decidiría qué se ejecuta.`;
+      case "fr":
+        return `Sa commande nomme un fichier du projet dont Infinitary ne peut pas garder de copie, donc la copie de travail d'un membre d'équipage déciderait de ce qui s'exécute.`;
+      case "ja":
+        return `コマンドが Infinitary がコピーを保持できないプロジェクトのファイルを指定しているため、クルーの作業コピーが実行内容を決めてしまいます。`;
+      case "ko":
+        return `명령이 Infinitary가 사본을 보관할 수 없는 프로젝트 파일을 지정해서, 크루원의 작업 사본이 무엇을 실행할지 정하게 돼요.`;
+      case "pt-BR":
+        return `O comando dele indica um arquivo do projeto do qual o Infinitary não pode guardar cópia, então a cópia de trabalho de um tripulante decidiria o que roda.`;
+      case "ru":
+        return `Его команда называет файл проекта, копию которого Infinitary не может сохранить, поэтому то, что запустится, решала бы рабочая копия члена экипажа.`;
+      case "vi":
+        return `Lệnh của nó nêu một tệp dự án mà Infinitary không thể giữ bản sao, nên bản sao làm việc của một thuyền viên sẽ quyết định thứ được chạy.`;
+      case "zh-Hans":
+        return `它的命令指定了一个 Infinitary 无法保留副本的项目文件，因此船员的工作副本会决定运行什么。`;
+      case "zh-Hant":
+        return `它的指令指定了一個 Infinitary 無法保留副本的專案檔案，因此船員的工作副本會決定執行什麼。`;
+      case "en-XA":
+        return `[Îţš çöɱɱáñð ñáɱéš á þŕöĵéçţ ƒîļé Îñƒîñîţáŕý çáññöţ ķééþ á çöþý öƒ, šö á çŕéŵɱáţé'š ŵöŕķîñĝ çöþý ŵöûļð ðéçîðé ŵĥáţ ŕûñš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Its command names a project file Infinitary cannot keep a copy of, so a crewmate's working copy would decide what runs.‬`;
+    }
+    return `Its command names a project file Infinitary cannot keep a copy of, so a crewmate's working copy would decide what runs.`;
+  }
+  function settingsHooksReadFile() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قراءة`;
+      case "de":
+        return `Lesen`;
+      case "es":
+        return `Leer`;
+      case "fr":
+        return `Lire`;
+      case "ja":
+        return `読む`;
+      case "ko":
+        return `읽기`;
+      case "pt-BR":
+        return `Ler`;
+      case "ru":
+        return `Прочитать`;
+      case "vi":
+        return `Đọc`;
+      case "zh-Hans":
+        return `查看`;
+      case "zh-Hant":
+        return `查看`;
+      case "en-XA":
+        return `[Ŕéáð ~~]`;
+      case "ar-XB":
+        return `‮Read‬`;
+    }
+    return `Read`;
   }
   function settingsHooksRefusedCannotRun() {
     switch (currentLanguage()) {
@@ -137421,6 +137577,37 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${when}‮: ‬${calls}‮, on every model‬`;
     }
     return `${when}: ${calls}, on every model`;
+  }
+  function settingsHooksWhere() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعمل الخطافات على الكمبيوتر الذي يشغّل فرد الطاقم، داخل نسخة عمله. يحتفظ Infinitary بنسخة من كل أمر ومن الملفات التي يذكرها؛ أما ما تفعله البرامج التي يبدؤها فلا يُحتفظ به.`;
+      case "de":
+        return `Hooks laufen auf dem Computer, der das Crewmitglied ausführt, in seiner Arbeitskopie. Infinitary behält eine Kopie jedes Befehls und der Dateien, die er nennt; was die gestarteten Programme tun, wird nicht festgehalten.`;
+      case "es":
+        return `Los hooks se ejecutan en el ordenador que ejecuta al tripulante, en su copia de trabajo. Infinitary guarda una copia de cada comando y de los archivos que indica; lo que hacen los programas que inician no se guarda.`;
+      case "fr":
+        return `Les hooks s'exécutent sur l'ordinateur qui fait tourner le membre d'équipage, dans sa copie de travail. Infinitary garde une copie de chaque commande et des fichiers qu'elle nomme ; ce que font les programmes lancés n'est pas conservé.`;
+      case "ja":
+        return `フックはクルーを動かすコンピュータ上の、その作業コピーで実行されます。Infinitary は各コマンドと指定されたファイルのコピーを保持しますが、起動されるプログラムの動作は保持しません。`;
+      case "ko":
+        return `후크는 크루원을 실행하는 컴퓨터에서, 그 작업 사본 안에서 실행돼요. Infinitary는 각 명령과 명령이 지정한 파일의 사본을 보관하지만, 명령이 시작하는 프로그램의 동작은 보관하지 않아요.`;
+      case "pt-BR":
+        return `Os hooks rodam no computador que roda o tripulante, na cópia de trabalho dele. O Infinitary guarda uma cópia de cada comando e dos arquivos que ele indica; o que os programas iniciados fazem não é guardado.`;
+      case "ru":
+        return `Хуки выполняются на компьютере, где работает член экипажа, в его рабочей копии. Infinitary хранит копию каждой команды и названных ею файлов; что делают запускаемые программы, не сохраняется.`;
+      case "vi":
+        return `Hook chạy trên máy tính chạy thuyền viên, trong bản sao làm việc của nó. Infinitary giữ bản sao của từng lệnh và các tệp nó nêu; những gì chương trình được khởi chạy làm thì không được giữ.`;
+      case "zh-Hans":
+        return `钩子在运行船员的电脑上、在其工作副本中运行。Infinitary 会保留每条命令及其指定文件的副本；命令启动的程序做什么不会被保留。`;
+      case "zh-Hant":
+        return `鉤子在執行船員的電腦上、在其工作副本中執行。Infinitary 會保留每條指令及其指定檔案的副本；指令啟動的程式做什麼不會被保留。`;
+      case "en-XA":
+        return `[Ĥööķš ŕûñ öñ ţĥé çöɱþûţéŕ ţĥáţ ŕûñš ţĥé çŕéŵɱáţé, îñ îţš ŵöŕķîñĝ çöþý. Îñƒîñîţáŕý ķééþš á çöþý öƒ éáçĥ çöɱɱáñð áñð ţĥé ƒîļéš îţ ñáɱéš; ŵĥáţ ţĥé þŕöĝŕáɱš ţĥéý šţáŕţ ðö îš ñöţ ķéþţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Hooks run on the computer that runs the crewmate, in its working copy. Infinitary keeps a copy of each command and the files it names; what the programs they start do is not kept.‬`;
+    }
+    return `Hooks run on the computer that runs the crewmate, in its working copy. Infinitary keeps a copy of each command and the files it names; what the programs they start do is not kept.`;
   }
   function settingsHooksWrite() {
     switch (currentLanguage()) {
@@ -206941,7 +207128,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsHooksChangedNote,
     settingsHooksDescription,
     settingsHooksFile,
+    settingsHooksFileNotText,
+    settingsHooksFileUnreadable,
     settingsHooksFoundIn,
+    settingsHooksHideFile,
     settingsHooksNone,
     settingsHooksNotRunEvent,
     settingsHooksNotRunLargeFile,
@@ -206951,6 +207141,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsHooksNotRunTimeout,
     settingsHooksNotRunTooMany,
     settingsHooksNotRunType,
+    settingsHooksNotRunWorkingCopyFile,
+    settingsHooksReadFile,
     settingsHooksRefusedCannotRun,
     settingsHooksRefusedChanged,
     settingsHooksRefusedGone,
@@ -206972,6 +207164,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsHooksTurnOn,
     settingsHooksTurnOnAgain,
     settingsHooksWhenCalls,
+    settingsHooksWhere,
     settingsHooksWrite,
     settingsHooksWriteAdd,
     settingsHooksWriteCommand,
@@ -212773,7 +212966,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsHooksChangedNote": [],
     "settingsHooksDescription": [],
     "settingsHooksFile": ["fingerprint", "path"],
+    "settingsHooksFileNotText": [],
+    "settingsHooksFileUnreadable": [],
     "settingsHooksFoundIn": ["file", "source"],
+    "settingsHooksHideFile": [],
     "settingsHooksNone": [],
     "settingsHooksNotRunEvent": [],
     "settingsHooksNotRunLargeFile": [],
@@ -212783,6 +212979,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsHooksNotRunTimeout": [],
     "settingsHooksNotRunTooMany": [],
     "settingsHooksNotRunType": [],
+    "settingsHooksNotRunWorkingCopyFile": [],
+    "settingsHooksReadFile": [],
     "settingsHooksRefusedCannotRun": [],
     "settingsHooksRefusedChanged": [],
     "settingsHooksRefusedGone": [],
@@ -212804,6 +213002,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsHooksTurnOn": [],
     "settingsHooksTurnOnAgain": [],
     "settingsHooksWhenCalls": ["calls", "when"],
+    "settingsHooksWhere": [],
     "settingsHooksWrite": [],
     "settingsHooksWriteAdd": [],
     "settingsHooksWriteCommand": [],
