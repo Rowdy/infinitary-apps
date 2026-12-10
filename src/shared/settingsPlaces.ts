@@ -108,6 +108,7 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     words: m.settingsPlaceWordsNotifications,
   },
   { section: "general", item: "crew-actions", title: m.settingsCrewActions },
+  { section: "general", item: "hooks", title: m.settingsHooks },
   {
     section: "general",
     item: "dictation",
