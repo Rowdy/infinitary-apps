@@ -3,6 +3,7 @@ import { approvalModeSchema, crewActionsViewSchema } from "../approvalMode";
 import { claudeCrewModeSchema } from "../claudeCrewMode";
 import { appCostLimitViewSchema, costLimitSchema } from "../costLimit";
 import { dictationSettingsSchema } from "../dictation";
+import { hooksChangeSchema, hooksViewSchema } from "../hooks";
 import { managedPolicySchema } from "../managedPolicy";
 import { workedOwnThemeSchema } from "../ownColorThemes";
 import {
@@ -351,6 +352,25 @@ export const settingsChannels = {
     reach: "views",
     request: z.tuple([approvalModeSchema]),
     response: crewActionsViewSchema,
+  },
+  /**
+   * Settings, General's Hooks row (docs/hooks.md): the switch, every hook
+   * found with its state, and the hooks written in Settings.
+   */
+  "inf:settings:hooks:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: hooksViewSchema,
+  },
+  /** The person's change to the Hooks row, answered with the row as it stands after; a refused one says why. */
+  "inf:settings:hooks:change": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([hooksChangeSchema]),
+    response: hooksViewSchema,
   },
   "inf:settings:summary-point:get": {
     effect: "read",

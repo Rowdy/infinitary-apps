@@ -614,6 +614,8 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         ),
       getCrewActions: () => invoke("inf:settings:crew-actions:get"),
       setCrewActions: (pick) => invoke("inf:settings:crew-actions:set", pick),
+      getHooks: () => invoke("inf:settings:hooks:get"),
+      changeHooks: (change) => invoke("inf:settings:hooks:change", change),
       getSummaryPoint: () => invoke("inf:settings:summary-point:get"),
       setSummaryPoint: (point) => invoke("inf:settings:summary-point:set", point),
       getWebSearch: () => invoke("inf:settings:web-search:get"),
