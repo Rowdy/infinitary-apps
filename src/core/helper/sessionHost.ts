@@ -6,7 +6,7 @@ import type { CrewApproval } from "@shared/approvalMode";
 import { hearsClientJobEnds } from "@shared/contractFeatures";
 import { crewSpeedSchema } from "@shared/crewSpeed";
 import { HOME } from "@shared/deviceNames";
-import { HOOK_SET_ROOT, type HookRun } from "@shared/hooks";
+import type { HookRun } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
 import { invokeContract, type WorkInvokeChannel } from "@shared/ipc";
 import { NO_POLICY } from "@shared/managedPolicy";
@@ -962,13 +962,7 @@ export class SessionHost {
         bounds: { request: { retries: spec.retries ?? CREWMATE_RETRIES } },
         compaction: () => held.compaction ?? SESSION_COMPACTION,
         approval: () => sessionPolicy({ approval: held.approval }, ownPolicy()).approval,
-        ...homeCrewHooks(this.options.homeChanges?.(), {
-          runs: () => held.hooks ?? [],
-          copies: this.options.personal
-            ? join(this.options.personal.root(), HOOK_SET_ROOT)
-            : undefined,
-          owner: held.task,
-        }),
+        ...homeCrewHooks(this.options.homeChanges?.(), held, this.options.personal?.root()),
         ...homeActionGate(this.options.homeChanges?.(), (channel, fields, signal) =>
           this.call(held, channel, fields, signal),
         ),
