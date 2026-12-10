@@ -139157,6 +139157,10 @@
                     "type": "boolean",
                     "const": true
                   },
+                  "whole": {
+                    "type": "string",
+                    "maxLength": 8000000
+                  },
                   "held": {
                     "type": "boolean",
                     "const": true
