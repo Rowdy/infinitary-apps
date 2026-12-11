@@ -133840,6 +133840,9 @@
               "signsOff": {
                 "type": "boolean"
               },
+              "settles": {
+                "type": "string"
+              },
               "operationId": {
                 "type": "string"
               },
