@@ -142,6 +142,8 @@ const WORKING_COPY_UNPUSHED = contractChange("working-copy-unpushed");
 const WORKING_BRANCH_PREPARE = contractChange("working-branch-prepare");
 /** A working copy there moves the task's branch mark to a rebuilt branch (`working-copy-adopt-branch.md`). */
 const WORKING_COPY_ADOPT_BRANCH = contractChange("working-copy-adopt-branch");
+/** A review handoff reads the commits and paths since the reviewer's last read there (`review-since-read.md`). */
+const REVIEW_SINCE_READ = contractChange("review-since-read");
 /** A keep there saves always, a retire there discards, and files are checked there (`working-copy-shape.md`). */
 const WORKING_COPY_SHAPE = contractChange("working-copy-shape");
 
@@ -357,6 +359,8 @@ export class PlacedCopies {
     builtOn?: string,
     batchBases?: readonly string[],
     freshReading?: boolean,
+    /** The version a reviewer conversation last read; a computer without the change is not asked. */
+    since?: string,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
     const repoId = this.options.tasks.get(taskId)?.repoId;
     const working = repoId ? this.options.workingBranch?.(repoId, taskId)?.trim() : undefined;
@@ -374,6 +378,9 @@ export class PlacedCopies {
         ...(batchBases?.length ? { batchBases: [...batchBases] } : {}),
         ...(freshReading ? { freshReading } : {}),
         ...(working ? { workingBranch: working } : {}),
+        ...(since && listsChange(this.options.devices.version(deviceId)?.changes, REVIEW_SINCE_READ)
+          ? { since }
+          : {}),
       },
     ]);
   }
