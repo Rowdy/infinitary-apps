@@ -1,11 +1,13 @@
 ---
 source:
   start:
-    "b9aff79b75b72acb"
+    "7c2f9e165ece3933"
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
+  "#ask-the-person-before-another-device-drives-a-computer":
+    "64c4ad00e4240006"
   "#download-the-samples":
-    "665023ecec23920c"
+    "3223afbfdcb79314"
   "#where-the-policy-lives":
     "02e77818291fbab3"
   "#on-a-mac":
@@ -23,11 +25,11 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "4ef91d6093e6c1c4"
+    "e535308ca800353f"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
 title: 조직에서 Infinitary 관리하기
-description: 관리자용. 관리하는 컴퓨터에서 선원들의 브라우저, 원격 접근, 진단, 각 사람의 사용량 보고를 Mac 프로파일, Windows 그룹 정책 또는 정책 파일로 꺼요.
+description: 관리자용. 관리하는 컴퓨터에서 선원들의 브라우저, 원격 접근, 진단, 각 사람의 사용량 보고를 끄거나, 다른 기기가 컴퓨터를 조작하기 전에 허용을 받도록 Mac 프로파일, Windows 그룹 정책 또는 정책 파일로 설정해요.
 ---
 
 이 페이지는 Infinitary가 실행되는 컴퓨터의 관리자를 위한 거예요.
@@ -51,9 +53,23 @@ description: 관리자용. 관리하는 컴퓨터에서 선원들의 브라우�
 
 키를 모르는 버전의 Infinitary는 그 키를 설정에 표시하고, 그 키에 대해서는 아무것도 끄지 않아요.
 
+## 다른 기기가 컴퓨터를 조작하기 전에 그 사람에게 묻기 {#ask-the-person-before-another-device-drives-a-computer}
+
+스위치가 하나 더 있어요. `requireLocalApproval`은 원격 접근을 켜 둔 채 먼저 물어요.
+자체 정책에서 이 값을 `true`로 설정한 컴퓨터에서는 그 컴퓨터 앞에 있는 사람이 허용할 때까지 다른 기기가 다음과 같이 그곳의 Infinitary를 조작할 수 없어요.
+
+- 다른 컴퓨터의 일등항해사가 그곳에서 선원 대화를 열거나, 메시지를 보내거나, 그곳에서 파일을 복사하거나, 그곳의 Infinitary를 업데이트하는 것
+- 다른 컴퓨터의 창, 또는 휴대폰이나 태블릿이 그곳에 있는 일등항해사를 조작하는 것
+
+그 사람은 그 컴퓨터의 Infinitary 창에서, **허용**과 **나중에**가 있는 시스템 알림에서, 또는 화면이 없는 컴퓨터에서는 터미널의 `work allow`와 `work end`로 답해요.
+선원들이 시작한 프로그램은 답할 수 없어요.
+허용은 요청한 기기를 밝히고 8시간 동안 유지되며, 그 사람이 설정이나 `work end`로 더 일찍 끝낼 수 있어요.
+업데이트는 매번 묻고, 그곳의 버전과 바뀔 버전을 밝혀요.
+컴퓨터가 기다리는 동안 다른 기기의 작업에는 그 컴퓨터 이름과 함께 **허용 대기 중**이 표시돼요. **나중에** 다음에는 작업이 다시 줄을 서고, Infinitary가 그 작업에 다른 컴퓨터를 고를 수도 있어요.
+
 ## 샘플 내려받기 {#download-the-samples}
 
-각 샘플은 네 스위치를 모두 `true`로 설정해요.
+각 샘플은 다섯 스위치를 모두 `true`로 설정해요.
 해당 부분을 켜 두려면 키를 삭제하거나 `false`로 설정하세요.
 
 - [Mac 구성 프로파일](/policy/infinitary.mobileconfig) (`infinitary.mobileconfig`)
@@ -172,6 +188,7 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
   그 사람의 iPhone이나 iPad에는 이 컴퓨터가 연락 닿지 않음으로 표시돼요.
 - 진단이 꺼져 있으면 설정 → **일반**의 해당 줄에 스위치 대신 **꺼짐**과 그것을 설정한 위치가 표시돼요.
 - 사용량 보고가 꺼져 있으면 설정 → **지능**의 해당 줄에도 같은 방식으로 **꺼짐**이 표시되고, 이미 저장된 연결에는 **제거**만 제공돼요.
+- 허용이 필수이면 해당 줄에 규칙이 표시되고, 유효한 허용이 하나씩 나열되며 옆에 **모든 허용 끝내기**가 있어요.
 
 일반의 나머지 항목은 [설정](/ko/settings/#general)을, 각 부분이 보내는 내용은 [컴퓨터 밖으로 나가는 것](/ko/what-leaves-your-computer/)을 보세요.
 

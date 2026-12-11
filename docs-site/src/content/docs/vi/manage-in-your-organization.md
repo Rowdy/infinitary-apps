@@ -1,11 +1,13 @@
 ---
 source:
   start:
-    "b9aff79b75b72acb"
+    "7c2f9e165ece3933"
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
+  "#ask-the-person-before-another-device-drives-a-computer":
+    "64c4ad00e4240006"
   "#download-the-samples":
-    "665023ecec23920c"
+    "3223afbfdcb79314"
   "#where-the-policy-lives":
     "02e77818291fbab3"
   "#on-a-mac":
@@ -23,11 +25,11 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "4ef91d6093e6c1c4"
+    "e535308ca800353f"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
 title: Quản lý Infinitary trong tổ chức của bạn
-description: Dành cho quản trị viên. Tắt trình duyệt của thủy thủ đoàn, quyền truy cập từ xa, Chẩn đoán và báo cáo mức sử dụng của riêng một người trên các máy tính bạn quản lý, bằng hồ sơ cấu hình Mac, Chính sách Nhóm của Windows hoặc một tệp chính sách.
+description: Dành cho quản trị viên. Tắt trình duyệt của thủy thủ đoàn, quyền truy cập từ xa, Chẩn đoán và báo cáo mức sử dụng của riêng một người, hoặc yêu cầu sự đồng ý trước khi thiết bị khác điều khiển một máy tính, trên các máy tính bạn quản lý, bằng hồ sơ cấu hình Mac, Chính sách Nhóm của Windows hoặc một tệp chính sách.
 ---
 
 Trang này dành cho quản trị viên của các máy tính chạy Infinitary.
@@ -51,9 +53,23 @@ Chẩn đoán và kết nối báo cáo mức sử dụng chỉ gửi từ máy 
 
 Phiên bản Infinitary không biết một khóa sẽ liệt kê khóa đó trong Cài đặt và không tắt gì vì nó.
 
+## Hỏi người dùng trước khi thiết bị khác điều khiển một máy tính {#ask-the-person-before-another-device-drives-a-computer}
+
+Thêm một công tắc nữa, `requireLocalApproval`, giữ quyền truy cập từ xa bật nhưng hỏi trước.
+Trên máy tính mà chính sách của chính nó đặt công tắc này thành `true`, không thiết bị nào khác điều khiển Infinitary ở đó cho đến khi người ngồi trước máy tính đó đồng ý:
+
+- thuyền phó trên máy tính khác mở một cuộc trò chuyện của thủy thủ đoàn ở đó, gửi tin nhắn cho nó, sao chép tệp từ đó, hoặc cập nhật Infinitary ở đó;
+- một cửa sổ trên máy tính khác, hoặc điện thoại hay máy tính bảng, điều khiển thuyền phó sống ở đó.
+
+Người đó trả lời trong cửa sổ Infinitary trên máy tính đó, trong thông báo hệ thống có **Cho phép** và **Để sau**, hoặc, trên máy tính không có màn hình, bằng `work allow` và `work end` trong cửa sổ dòng lệnh.
+Chương trình do thủy thủ đoàn khởi chạy không thể trả lời.
+Một sự đồng ý ghi rõ thiết bị đã hỏi và kéo dài 8 giờ, trừ khi người đó kết thúc sớm hơn trong Cài đặt hoặc bằng `work end`.
+Bản cập nhật lần nào cũng hỏi, ghi rõ phiên bản hiện có ở đó và phiên bản sẽ được cập nhật lên.
+Trong khi máy tính chờ, tác vụ của thiết bị kia hiển thị **Đang chờ đồng ý trên** máy tính đó; sau **Để sau**, tác vụ quay lại hàng chờ, và Infinitary có thể chọn máy tính khác cho nó.
+
 ## Tải các mẫu {#download-the-samples}
 
-Mỗi mẫu đặt cả bốn công tắc thành `true`.
+Mỗi mẫu đặt cả năm công tắc thành `true`.
 Xóa một khóa, hoặc đặt nó thành `false`, để giữ phần đó bật.
 
 - [Hồ sơ cấu hình Mac](/policy/infinitary.mobileconfig) (`infinitary.mobileconfig`)
@@ -172,6 +188,7 @@ Một nơi không đọc được, và các khóa hay giá trị mà phiên bả
   iPhone hoặc iPad của người dùng hiển thị máy tính này là ngoài tầm với.
 - Khi Chẩn đoán bị tắt, hàng của nó trong Cài đặt → **Chung** hiển thị **Tắt**, cùng nơi đặt nó, thay cho công tắc.
 - Khi báo cáo mức sử dụng bị tắt, hàng của nó trong Cài đặt → **Trí tuệ** cũng hiển thị **Tắt** như vậy, và chỉ còn **Gỡ bỏ** cho kết nối đã lưu.
+- Khi bắt buộc phải có sự đồng ý, hàng của nó nêu quy tắc, và mỗi sự đồng ý còn hiệu lực được liệt kê với **Kết thúc mọi sự đồng ý** bên cạnh.
 
 Xem [Cài đặt](/vi/settings/#general) để biết phần còn lại của Chung, và [Những gì rời khỏi máy tính của bạn](/vi/what-leaves-your-computer/) để biết mỗi phần gửi gì.
 

@@ -1,11 +1,13 @@
 ---
 source:
   start:
-    "b9aff79b75b72acb"
+    "7c2f9e165ece3933"
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
+  "#ask-the-person-before-another-device-drives-a-computer":
+    "64c4ad00e4240006"
   "#download-the-samples":
-    "665023ecec23920c"
+    "3223afbfdcb79314"
   "#where-the-policy-lives":
     "02e77818291fbab3"
   "#on-a-mac":
@@ -23,11 +25,11 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "4ef91d6093e6c1c4"
+    "e535308ca800353f"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
 title: 在你的组织中管理 Infinitary
-description: 面向管理员。通过 Mac 配置描述文件、Windows 组策略或策略文件，在你管理的电脑上关闭船员的浏览器、远程访问、诊断以及个人自己的用量报告。
+description: 面向管理员。通过 Mac 配置描述文件、Windows 组策略或策略文件，在你管理的电脑上关闭船员的浏览器、远程访问、诊断以及个人自己的用量报告，或在其他设备操作某台电脑之前先征得许可。
 ---
 
 本页面向运行 Infinitary 的电脑的管理员。
@@ -51,9 +53,23 @@ description: 面向管理员。通过 Mac 配置描述文件、Windows 组策略
 
 不认识某个键的 Infinitary 版本会在设置中列出它，但不会因它关闭任何内容。
 
+## 在其他设备操作电脑之前先询问那里的人 {#ask-the-person-before-another-device-drives-a-computer}
+
+另一个开关 `requireLocalApproval` 会保持远程访问开启，但会先询问。
+在自己的策略把它设为 `true` 的电脑上，在那台电脑前的人同意之前，其他设备都不能在那里操作 Infinitary：
+
+- 另一台电脑上的大副在那里打开船员对话、给它发消息、从那里复制文件，或在那里更新 Infinitary；
+- 另一台电脑上的窗口，或手机、平板电脑，操作住在那里的大副。
+
+那个人可以在那台电脑上的 Infinitary 窗口里回答，也可以在带有“**允许**”和“**暂不**”的系统通知中回答；在没有屏幕的电脑上，则在终端中用 `work allow` 和 `work end` 回答。
+船员启动的程序无法回答。
+许可会写明提出请求的设备，持续 8 小时，除非那个人提前在设置中或用 `work end` 结束它。
+更新每次都会询问，并写明那里的版本和将要更新到的版本。
+电脑等待期间，另一台设备上的任务会显示“**正在等待许可**”，并写明那台电脑；选择“**暂不**”后，任务会重新排队，Infinitary 可能为它选择另一台电脑。
+
 ## 下载示例 {#download-the-samples}
 
-每个示例都把四个开关设为 `true`。
+每个示例都把五个开关设为 `true`。
 删除某个键或把它设为 `false`，就会让对应的部分保持开启。
 
 - [Mac 配置描述文件](/policy/infinitary.mobileconfig)（`infinitary.mobileconfig`）
@@ -172,6 +188,7 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
   这个人的 iPhone 或 iPad 会把这台电脑显示为无法联系。
 - 诊断关闭后，它在设置 → “**通用**”中的那一行会显示“**关闭**”以及设置它的位置，取代开关。
 - 用量报告关闭后，它在设置 → “**智能**”中的那一行同样显示“**关闭**”，对于已保存的连接只提供“**移除**”。
+- 需要许可时，它的那一行会写明这条规则，并列出每个仍然有效的许可，旁边有“**结束全部许可**”。
 
 “通用”的其余内容请参阅[设置](/zh-hans/settings/#general)，每个部分发送什么请参阅[哪些内容会离开你的电脑](/zh-hans/what-leaves-your-computer/)。
 

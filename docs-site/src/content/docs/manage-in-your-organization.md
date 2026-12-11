@@ -1,6 +1,6 @@
 ---
 title: Manage Infinitary in your organization
-description: For administrators. Turn off the crew's browser, remote access, Diagnostics and a person's own usage reporting on the computers you manage, with a Mac profile, Windows Group Policy or a policy file.
+description: For administrators. Turn off the crew's browser, remote access, Diagnostics and a person's own usage reporting, or ask for a yes before another device drives a computer, on the computers you manage, with a Mac profile, Windows Group Policy or a policy file.
 ---
 
 This page is for the administrator of computers that run Infinitary.
@@ -24,9 +24,23 @@ Diagnostics and the usage reporting connection send only from the computer where
 
 A version of Infinitary that does not know a key lists it in Settings and turns nothing off for it.
 
+## Ask the person before another device drives a computer
+
+One more switch, `requireLocalApproval`, keeps remote access on but asks first.
+On a computer whose own policy sets it to `true`, no other device drives Infinitary there until the person at that computer says yes:
+
+- the first mate on another computer opening a crew conversation there, giving one words, copying a file from it, or updating Infinitary there;
+- a window on another computer, or a phone or tablet, controlling the first mate that lives there.
+
+The person answers in Infinitary's window on that computer, in a system notification with **Allow** and **Not now**, or, on a computer with no screen, with `work allow` and `work end` in a terminal.
+A program the crew started cannot answer.
+A yes names the device that asked and lasts 8 hours, unless the person ends it sooner in Settings or with `work end`.
+An update asks every time, naming the version there and the version it would become.
+While a computer waits, the other device's task reads **Waiting for a yes on** that computer; after **Not now**, the task goes back in line, and Infinitary may choose another computer for it.
+
 ## Download the samples
 
-Each sample sets all four switches to `true`.
+Each sample sets all five switches to `true`.
 Delete a key, or set it to `false`, to leave that part on.
 
 - [Mac configuration profile](/policy/infinitary.mobileconfig) (`infinitary.mobileconfig`)
@@ -145,6 +159,7 @@ A place that cannot be read, and keys or values this version does not know, each
   The person's iPhone or iPad shows this computer as out of reach.
 - With Diagnostics off, its row in Settings → **General** reads **Off**, with the place that sets it, in place of the switch.
 - With usage reporting off, its row in Settings → **Intelligence** reads **Off** in the same way, and offers only **Remove** for a connection already saved.
+- With a yes required, its row names the rule, and each yes standing is listed with **End every yes** beside it.
 
 See [Settings](/settings/#general) for the rest of General, and [What leaves your computer](/what-leaves-your-computer/) for what each part sends.
 

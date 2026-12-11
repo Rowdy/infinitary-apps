@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import type { MachineLoginOutcome } from "@shared/accounts";
 import type { BuildIdentity } from "@shared/buildIdentity";
 import { CONNECTION_PORT } from "@shared/connection";
+import { COMPUTER } from "@shared/deviceNames";
 import { type DeviceGrant, type HomeFirewall, PAIRING_LINK_ALSO_MAX } from "@shared/devices";
 import { isFileOrderChannel } from "@shared/files";
 import { isHomeMoveOrderChannel } from "@shared/homeMove";
@@ -15,6 +16,7 @@ import { KEPT_FILES_ORDER } from "@shared/keptFiles";
 import { KEPT_JOB_ORDER } from "@shared/keptJobs";
 import { LEFT_BEHIND_ORDER, leftBehindOrders } from "@shared/leftoverPrograms";
 import { LOAD_ORDER } from "@shared/load";
+import { UNKNOWN_VERSION } from "@shared/localYes";
 import { type ManagedPolicy, UNMANAGED } from "@shared/managedPolicy";
 import { PLACEMENT_FACTS_ORDER } from "@shared/placement";
 import { runComingSoonProviders } from "@shared/providers";
@@ -94,7 +96,7 @@ import {
   ReachListener,
 } from "../homeMove/reach";
 import type { FreeBytes } from "../homeMove/space";
-import type { HostCapabilities, HostChildSpawner, HostKeychain } from "../host";
+import type { HostCapabilities, HostChildSpawner, HostKeychain, HostNotifications } from "../host";
 import { hostEnv } from "../hostEnv";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { diskPausesAt } from "../placed/diskPauses";
@@ -110,6 +112,10 @@ import { type LoadLine, workLoadLine } from "../placed/loadLine";
 import { answerPlacementFacts } from "../placed/placementFacts";
 import { readProcessPass } from "../placed/processResources";
 import { ResourceSampler } from "../placed/resourceSampler";
+import { createLocalYes } from "../policy/localYes";
+import { LocalYesDoorServer } from "../policy/localYesDoor";
+import { localYesNotices } from "../policy/localYesNotices";
+import { gateHomeOrder } from "../policy/localYesOrders";
 import { createManagedPolicy, type ManagedPolicyOwner } from "../policy/managedPolicy";
 import { POLICY_ADDRESS_FOLDER, policyUserAgent } from "../policy/policyAddress";
 import { policyForHome, reportPolicy } from "../policy/reportPolicy";
@@ -281,6 +287,13 @@ export type StartHelperOptions = {
   appVersion?: string;
   /** Hands each process of the app's own that ends to the listener; a test leaves it out. */
   processesGone?: HostCapabilities["processesGone"];
+  /**
+   * Where this computer's own process asks its person for a yes when its
+   * policy sets `requireLocalApproval` (docs/managed-policy.md, "A yes on
+   * this computer"): the work mode's desktop notification with Allow and
+   * Not now; without it, only this computer's window and `work allow` answer.
+   */
+  notifications?: Pick<HostNotifications, "ask">;
   /**
    * Builds this computer's errors and heartbeat for its administrator's
    * managed Claude Code setup (`createOrgTelemetry`). A test leaves it out:
@@ -591,6 +604,30 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // Each task's key as its home opened it here, once the conversations
   // have loaded (below); none before, as a computer given no work has none.
   let taskKeyOf = (_task: string): string | null => null;
+  // The yes at this computer (docs/managed-policy.md, "A yes on this
+  // computer"): its home's orders wait for its person while its own policy
+  // asks, and only this run writes it.
+  let ownName: string = COMPUTER.One;
+  void computerName()
+    .then((named) => {
+      ownName = named;
+    })
+    .catch(() => undefined);
+  const localYes = createLocalYes({
+    folder: dataDir,
+    required: () => heldPolicy.effective.requireLocalApproval === true,
+    computer: () => ownName,
+    ...(options.now ? { now: options.now } : {}),
+  });
+  // Its notification asks the person here, where this computer draws one with buttons.
+  const stopAsking = options.notifications?.ask
+    ? localYes.addAsker(localYesNotices(localYes, options.notifications.ask))
+    : undefined;
+  const localYesDoor = new LocalYesDoorServer({ folder: dataDir, yes: localYes });
+  void localYesDoor
+    .open()
+    // i18n-exempt: a line in that computer's own log, never shown
+    .catch((error) => log(`could not open the door to this computer's yes: ${String(error)}`));
   const orgTelemetry = options.orgTelemetry?.({
     dataDir,
     version: options.appVersion ?? "0.0.0",
@@ -943,6 +980,8 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     if (!options.managedPolicy)
       void policyOwner.then((owner) => owner.stop()).catch(() => undefined);
     orgTelemetry?.stop();
+    stopAsking?.();
+    localYesDoor.close();
     clearInterval(alive);
     resources.dispose();
     takeOver?.dispose();
@@ -1364,6 +1403,15 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     onInvoke: async (channel, args) => {
       remoteSignal.throwIfAborted();
       if (stopped) throw new Error("This computer is stopping.");
+      // An order that drives this computer waits for its person's yes while its policy asks.
+      gateHomeOrder(localYes, channel, {
+        deviceId: joined.grant.homeKey,
+        name: link.state().name ?? name ?? COMPUTER.One,
+        versions: {
+          from: options.appVersion ?? UNKNOWN_VERSION,
+          to: link.state().homeAppVersion ?? UNKNOWN_VERSION,
+        },
+      });
       // Its home is still there: a saved update's wait for it starts over.
       void conversations?.then((held) => held.host.homeAsked()).catch(() => undefined);
       if (channel === WORK_PACKAGE_COPY_CHECK) {
@@ -1576,6 +1624,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (stopped) return;
       const followAccess = () => {
         heldPolicy = owner.current();
+        localYes.policyChanged();
         if (!heldPolicy.effective.disableRemoteAccess) return false;
         void end("stopped", true);
         return true;

@@ -51,6 +51,7 @@ import {
   invokeContract,
   isViewInvokeChannel,
   isWorkInvokeChannel,
+  PERSON_HERE_CHANNELS,
   PROTOCOL_VERSION,
   VIEW_FLOOR,
 } from "@shared/ipc";
@@ -60,6 +61,8 @@ import { WebSocket, WebSocketServer } from "ws";
 import type { BrowserViewer } from "../browser/browserViews";
 import { createKeyIdentity } from "../devices/identity";
 import type { CoreActor } from "../dispatcher";
+import type { LoopbackEnds } from "../placed/loopbackCaller";
+import { LocalYesRefusal } from "../policy/localYes";
 import { listenAddresses, listenOn } from "./addresses";
 import { automationFor } from "./automationCompatibility";
 import {
@@ -183,6 +186,11 @@ const DRAFTS_CHANNEL = "inf:cards:draft";
 export const LOCAL_CLIENT = "local";
 const LOCAL_DEVICE: PairedDevice = { id: LOCAL_CLIENT, kind: "view" };
 
+/** Each local door connection's two loopback ports, which name the program at its other end. */
+const doorEnds = new WeakMap<object, LoopbackEnds>();
+// i18n-exempt: an error for a program, never shown.
+const CREW_AT_DOOR_UNREAD = "Infinitary could not tell which program asked, so nothing changed.";
+
 /**
  * What a connection in each role may ask (docs/devices.md): a view the
  * channels whose reach is `views`, as the captain at another Mac, naming the
@@ -283,7 +291,7 @@ const asksLightBoard = (args: unknown): boolean =>
  * `events` once, so every device sees the same push under the same number.
  */
 export function startConnection(options: ConnectionOptions): HomeConnection {
-  const { dispatch, events, devices, policy } = options;
+  const { dispatch, events, devices, policy, localYes } = options;
   const remoteOff = () => policy?.current().effective.disableRemoteAccess === true;
   const remoteSockets = new Set<Socket>();
   const remoteServers = new Set<NetServer>();
@@ -435,7 +443,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       else await stop(CONNECTION_CLOSE.closing);
     }
     if (!run) run = await start(listed);
-    controlOff.cutWhatTheListRefuses(run?.clients ?? [], devices, cut);
+    controlOff.cutWhatTheListRefuses(run?.clients ?? [], devices, cut, localYes);
     controlOff.tellOwnAbilities(run?.clients ?? [], devices);
   };
   const reconcile = () => {
@@ -454,9 +462,13 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
   // A device whose pairing went is cut in the same call that removed it
   // (docs/devices.md, "Remove"); listening follows on the chain.
   const unsubscribe = devices.subscribe(() => {
-    controlOff.cutWhatTheListRefuses(run?.clients ?? [], devices, cut);
+    controlOff.cutWhatTheListRefuses(run?.clients ?? [], devices, cut, localYes);
     void reconcile();
   });
+  // A yes ended or ran out, or the policy began to ask: each window it no longer covers is cut.
+  const stopLocalYes = localYes?.subscribe(() =>
+    controlOff.cutWhatTheListRefuses(run?.clients ?? [], devices, cut, localYes),
+  );
   const stopPolicy = policy?.subscribe((current) => {
     if (current.effective.disableRemoteAccess) {
       remoteEpoch++;
@@ -677,7 +689,14 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         return;
       }
       client.role = role;
-      if (controlOff.mayNoLongerControl(client, devices))
+      if (
+        controlOff.mayNoLongerControl(client, devices) ||
+        controlOff.waitsForLocalYes(
+          client,
+          localYes,
+          options.deviceName?.(client.device.id) ?? client.device.id,
+        )
+      )
         return controlOff.refuseControl(client, cut, hello.changes);
       // A replay that would weigh more than what a reload reads first reloads instead.
       const replay = replayFor(role, hello);
@@ -790,6 +809,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           // A computer that runs work takes new work only on this home's own
           // major (docs/helper.md); a view is never sent work.
           ...(role === "work" ? { takesWork: takes } : {}),
+          // An update there asks its person, naming both versions (`local-yes`).
+          ...(role === "work" && options.appVersion ? { appVersion: options.appVersion } : {}),
           // Where its work runs decides that work's priority there: the home
           // says what its list found, and the computer keeps it on its grant.
           ...(role === "work" && client.device.onThisMac !== undefined
@@ -919,6 +940,14 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           error: `${channel} changes something, and a device on contract ${client.speaks} only reads from a home on ${homeVersion} until it is updated.`,
         });
         return;
+      }
+      // Only the person at this computer answers its yes: a program the crew
+      // started that reached the local door is refused (docs/managed-policy.md,
+      // "A yes on this computer").
+      if (client.local && PERSON_HERE_CHANNELS.has(channel) && options.crewAtDoor) {
+        const ends = doorEnds.get(client.ws);
+        const crew = ends ? await options.crewAtDoor(ends) : CREW_AT_DOOR_UNREAD;
+        if (crew) return reply({ ok: false, error: crew });
       }
       if (windowAsked.stray(channel, frame.args, client))
         return reply({ ok: true, value: { ok: true } });
@@ -1105,7 +1134,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           cut(client, CONNECTION_CLOSE.unpaired, "unpaired");
           return;
         }
-        if (controlOff.mayNoLongerControl(client, devices))
+        if (controlOff.mayNoLongerControl(client, devices, localYes))
           return controlOff.refuseControl(client, cut);
         let frame: ClientFrame;
         try {
@@ -1128,6 +1157,8 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
           if (!waiting) return;
           client.asked.delete(Number(frame.id));
           if (frame.ok) waiting.resolve(frame.value);
+          // A computer's person has not said yes, or said Not now (`local-yes`).
+          else if (frame.refusal) waiting.reject(new LocalYesRefusal(frame.refusal));
           else waiting.reject(new Error(frame.error));
         } else void answer(client, frame);
       });
@@ -1180,7 +1211,13 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         // The door's own listener admits by its key alone, never by pairing.
         if (!door.open?.admits(request) || run?.clients !== clients)
           return refuse(socket, "401 Unauthorized");
-        sockets.handleUpgrade(request, socket, head, (ws) => attach(ws, LOCAL_DEVICE, true));
+        sockets.handleUpgrade(request, socket, head, (ws) => {
+          doorEnds.set(ws, {
+            clientPort: Number(request.socket.remotePort),
+            serverPort: Number(request.socket.localPort),
+          });
+          attach(ws, LOCAL_DEVICE, true);
+        });
         return;
       }
       let device: PairedDevice | null;
@@ -1591,6 +1628,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     close: async () => {
       closed = true;
       unsubscribe();
+      stopLocalYes?.();
       stopPolicy?.();
       await reconcile();
     },

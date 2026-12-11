@@ -1,11 +1,13 @@
 ---
 source:
   start:
-    "b9aff79b75b72acb"
+    "7c2f9e165ece3933"
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
+  "#ask-the-person-before-another-device-drives-a-computer":
+    "64c4ad00e4240006"
   "#download-the-samples":
-    "665023ecec23920c"
+    "3223afbfdcb79314"
   "#where-the-policy-lives":
     "02e77818291fbab3"
   "#on-a-mac":
@@ -23,11 +25,11 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "4ef91d6093e6c1c4"
+    "e535308ca800353f"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
 title: Gérer Infinitary dans votre organisation
-description: Pour les administrateurs. Désactivez le navigateur de l’équipage, l’accès à distance, les Diagnostics et les rapports d’utilisation propres à une personne sur les ordinateurs que vous gérez, avec un profil Mac, une stratégie de groupe Windows ou un fichier de stratégie.
+description: Pour les administrateurs. Désactivez le navigateur de l’équipage, l’accès à distance, les Diagnostics et les rapports d’utilisation propres à une personne, ou demandez un accord avant qu’un autre appareil pilote un ordinateur, sur les ordinateurs que vous gérez, avec un profil Mac, une stratégie de groupe Windows ou un fichier de stratégie.
 ---
 
 Cette page s’adresse à l’administrateur des ordinateurs sur lesquels tourne Infinitary.
@@ -51,9 +53,23 @@ Les Diagnostics et la connexion de rapports d’utilisation n’envoient que dep
 
 Une version d’Infinitary qui ne connaît pas une clé la liste dans les Réglages et ne désactive rien pour elle.
 
+## Demander à la personne avant qu’un autre appareil pilote un ordinateur {#ask-the-person-before-another-device-drives-a-computer}
+
+Un interrupteur de plus, `requireLocalApproval`, laisse l’accès à distance actif mais demande d’abord.
+Sur un ordinateur dont la propre stratégie le met à `true`, aucun autre appareil ne pilote Infinitary sur place tant que la personne devant cet ordinateur n’a pas donné son accord :
+
+- le second d’un autre ordinateur qui y ouvre une conversation de l’équipage, lui envoie des messages, en copie un fichier ou y met à jour Infinitary ;
+- une fenêtre sur un autre ordinateur, ou un téléphone ou une tablette, qui pilote le second qui y vit.
+
+La personne répond dans la fenêtre d’Infinitary sur cet ordinateur, dans une notification du système avec **Autoriser** et **Pas maintenant**, ou, sur un ordinateur sans écran, avec `work allow` et `work end` dans un terminal.
+Un programme lancé par l’équipage ne peut pas répondre.
+Un accord nomme l’appareil qui l’a demandé et dure 8 heures, sauf si la personne y met fin plus tôt dans les Réglages ou avec `work end`.
+Une mise à jour demande à chaque fois, en nommant la version présente et celle qu’elle deviendrait.
+Pendant qu’un ordinateur attend, la tâche de l’autre appareil affiche **En attente d’un accord sur** cet ordinateur ; après **Pas maintenant**, la tâche reprend sa place dans la file, et Infinitary peut choisir un autre ordinateur pour elle.
+
 ## Télécharger les exemples {#download-the-samples}
 
-Chaque exemple met les quatre interrupteurs à `true`.
+Chaque exemple met les cinq interrupteurs à `true`.
 Supprimez une clé, ou mettez-la à `false`, pour laisser cette partie active.
 
 - [Profil de configuration Mac](/policy/infinitary.mobileconfig) (`infinitary.mobileconfig`)
@@ -172,6 +188,7 @@ Un endroit illisible, ainsi que les clés ou valeurs que cette version ne conna�
   L’iPhone ou l’iPad de la personne affiche cet ordinateur comme hors de portée.
 - Avec les Diagnostics désactivés, leur ligne dans Réglages → **Général** affiche **Désactivé**, avec l’endroit qui le fixe, à la place de l’interrupteur.
 - Avec les rapports d’utilisation désactivés, leur ligne dans Réglages → **Intelligence** affiche **Désactivé** de la même façon, et ne propose que **Retirer** pour une connexion déjà enregistrée.
+- Avec un accord obligatoire, sa ligne nomme la règle, et chaque accord en cours est listé avec **Retirer tous les accords** à côté.
 
 Voir [Réglages](/fr/settings/#general) pour le reste de Général, et [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/) pour ce que chaque partie envoie.
 

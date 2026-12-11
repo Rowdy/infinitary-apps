@@ -1,11 +1,13 @@
 ---
 source:
   start:
-    "b9aff79b75b72acb"
+    "7c2f9e165ece3933"
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
+  "#ask-the-person-before-another-device-drives-a-computer":
+    "64c4ad00e4240006"
   "#download-the-samples":
-    "665023ecec23920c"
+    "3223afbfdcb79314"
   "#where-the-policy-lives":
     "02e77818291fbab3"
   "#on-a-mac":
@@ -23,11 +25,11 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "4ef91d6093e6c1c4"
+    "e535308ca800353f"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
 title: Gerenciar o Infinitary na sua organização
-description: Para administradores. Desative o navegador da tripulação, o acesso remoto, o Diagnóstico e os relatórios de uso próprios de uma pessoa nos computadores que você gerencia, com um perfil do Mac, a Política de Grupo do Windows ou um arquivo de política.
+description: Para administradores. Desative o navegador da tripulação, o acesso remoto, o Diagnóstico e os relatórios de uso próprios de uma pessoa, ou peça uma permissão antes que outro dispositivo controle um computador, nos computadores que você gerencia, com um perfil do Mac, a Política de Grupo do Windows ou um arquivo de política.
 ---
 
 Esta página é para o administrador de computadores que executam o Infinitary.
@@ -51,9 +53,23 @@ O Diagnóstico e a conexão de relatórios de uso enviam só do computador onde 
 
 Uma versão do Infinitary que não conhece uma chave a lista nos Ajustes e não desativa nada por ela.
 
+## Pergunte à pessoa antes que outro dispositivo controle um computador {#ask-the-person-before-another-device-drives-a-computer}
+
+Mais um interruptor, `requireLocalApproval`, mantém o acesso remoto ativado, mas pergunta antes.
+Em um computador cuja própria política o define como `true`, nenhum outro dispositivo controla o Infinitary ali até a pessoa diante desse computador permitir:
+
+- o imediato de outro computador abrindo ali uma conversa da tripulação, enviando mensagens a ela, copiando um arquivo dele ou atualizando o Infinitary ali;
+- uma janela em outro computador, ou um celular ou tablet, controlando o imediato que vive ali.
+
+A pessoa responde na janela do Infinitary nesse computador, em uma notificação do sistema com **Permitir** e **Agora não**, ou, em um computador sem tela, com `work allow` e `work end` em um terminal.
+Um programa que a tripulação iniciou não pode responder.
+Uma permissão nomeia o dispositivo que pediu e dura 8 horas, a menos que a pessoa a encerre antes nos Ajustes ou com `work end`.
+Uma atualização pergunta toda vez, nomeando a versão que está ali e a versão para a qual mudaria.
+Enquanto um computador espera, a tarefa do outro dispositivo mostra **Aguardando permissão em** esse computador; depois de **Agora não**, a tarefa volta para a fila, e o Infinitary pode escolher outro computador para ela.
+
 ## Baixe os exemplos {#download-the-samples}
 
-Cada exemplo define os quatro interruptores como `true`.
+Cada exemplo define os cinco interruptores como `true`.
 Exclua uma chave, ou defina-a como `false`, para deixar essa parte ativada.
 
 - [Perfil de configuração do Mac](/policy/infinitary.mobileconfig) (`infinitary.mobileconfig`)
@@ -172,6 +188,7 @@ Um lugar que não pode ser lido, e chaves ou valores que esta versão não conhe
   O iPhone ou iPad da pessoa mostra este computador como fora de alcance.
 - Com o Diagnóstico desativado, a linha dele em Ajustes → **Geral** mostra **Desativado**, com o lugar que o define, no lugar do interruptor.
 - Com os relatórios de uso desativados, a linha deles em Ajustes → **Inteligência** mostra **Desativado** do mesmo jeito, e oferece só **Remover** para uma conexão já salva.
+- Com uma permissão exigida, a linha dela nomeia a regra, e cada permissão em vigor aparece listada com **Encerrar todas as permissões** ao lado.
 
 Veja [Ajustes](/pt-br/settings/#general) para o resto de Geral, e [O que sai do seu computador](/pt-br/what-leaves-your-computer/) para o que cada parte envia.
 

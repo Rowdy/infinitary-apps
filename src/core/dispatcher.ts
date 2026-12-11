@@ -54,6 +54,7 @@ import { automationHandlers } from "./dispatcher/automationHandlers";
 import { cardMediaHandlers } from "./dispatcher/cardMedia";
 import { type CoreHandlers, createCatalogDispatch } from "./dispatcher/catalogDispatch";
 import { crewGroupingHandlers } from "./dispatcher/crewGroupingHandlers";
+import { localYesHandlers } from "./dispatcher/localYesHandlers";
 import { projectHandlers } from "./dispatcher/projectHandlers";
 import { moveRepositories } from "./dispatcher/repositoryMove";
 import { resetHandlers } from "./dispatcher/resetHandlers";
@@ -966,6 +967,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:window:someone-here": () => {
       throw new Error(WINDOW_ONLY);
     },
+    ...localYesHandlers(services),
 
     "inf:update:check": () => services.updateChecker.checkNow(),
     "inf:update:channel": (channel) => {

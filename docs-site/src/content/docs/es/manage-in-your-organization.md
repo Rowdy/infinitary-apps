@@ -1,11 +1,13 @@
 ---
 source:
   start:
-    "b9aff79b75b72acb"
+    "7c2f9e165ece3933"
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
+  "#ask-the-person-before-another-device-drives-a-computer":
+    "64c4ad00e4240006"
   "#download-the-samples":
-    "665023ecec23920c"
+    "3223afbfdcb79314"
   "#where-the-policy-lives":
     "02e77818291fbab3"
   "#on-a-mac":
@@ -23,11 +25,11 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "4ef91d6093e6c1c4"
+    "e535308ca800353f"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
 title: Administrar Infinitary en tu organización
-description: Para administradores. Desactiva el navegador de la tripulación, el acceso remoto, los Diagnósticos y los informes de uso propios de una persona en las computadoras que administras, con un perfil de Mac, una directiva de grupo de Windows o un archivo de directiva.
+description: Para administradores. Desactiva el navegador de la tripulación, el acceso remoto, los Diagnósticos y los informes de uso propios de una persona, o pide un permiso antes de que otro dispositivo controle una computadora, en las computadoras que administras, con un perfil de Mac, una directiva de grupo de Windows o un archivo de directiva.
 ---
 
 Esta página es para quien administra computadoras que ejecutan Infinitary.
@@ -51,9 +53,23 @@ Los Diagnósticos y la conexión de informes de uso solo envían desde la comput
 
 Una versión de Infinitary que no conoce una clave la muestra en Configuración y no desactiva nada por ella.
 
+## Preguntar a la persona antes de que otro dispositivo controle una computadora {#ask-the-person-before-another-device-drives-a-computer}
+
+Un interruptor más, `requireLocalApproval`, mantiene el acceso remoto activado, pero pregunta antes.
+En una computadora cuya propia directiva lo pone en `true`, ningún otro dispositivo controla Infinitary allí hasta que la persona frente a esa computadora lo permita:
+
+- el primer oficial de otra computadora que abre allí una conversación de la tripulación, le envía mensajes, copia un archivo desde ella o actualiza Infinitary allí;
+- una ventana en otra computadora, o un teléfono o una tableta, que controla al primer oficial que vive allí.
+
+La persona responde en la ventana de Infinitary en esa computadora, en una notificación del sistema con **Permitir** y **Ahora no**, o, en una computadora sin pantalla, con `work allow` y `work end` en una terminal.
+Un programa que inició la tripulación no puede responder.
+Un permiso nombra el dispositivo que lo pidió y dura 8 horas, salvo que la persona lo retire antes en Configuración o con `work end`.
+Una actualización pregunta cada vez, y nombra la versión que hay allí y la versión a la que pasaría.
+Mientras una computadora espera, la tarea del otro dispositivo indica **Esperando permiso en** esa computadora; tras **Ahora no**, la tarea vuelve a la fila, e Infinitary puede elegir otra computadora para ella.
+
 ## Descargar los ejemplos {#download-the-samples}
 
-Cada ejemplo pone los cuatro interruptores en `true`.
+Cada ejemplo pone los cinco interruptores en `true`.
 Elimina una clave, o ponla en `false`, para dejar esa parte activada.
 
 - [Perfil de configuración de Mac](/policy/infinitary.mobileconfig) (`infinitary.mobileconfig`)
@@ -172,6 +188,7 @@ Un lugar que no se puede leer, y las claves o valores que esta versión no conoc
   El iPhone o iPad de la persona muestra esta computadora como fuera de alcance.
 - Con los Diagnósticos desactivados, su fila en Configuración → **General** indica **Desactivado**, con el lugar que lo establece, en lugar del interruptor.
 - Con los informes de uso desactivados, su fila en Configuración → **Inteligencia** indica **Desactivado** de la misma forma, y solo ofrece **Quitar** para una conexión ya guardada.
+- Con un permiso obligatorio, su fila nombra la regla, y cada permiso vigente aparece en la lista con **Retirar todos los permisos** al lado.
 
 Consulta [Configuración](/es/settings/#general) para el resto de General, y [Lo que sale de tu computadora](/es/what-leaves-your-computer/) para lo que envía cada parte.
 

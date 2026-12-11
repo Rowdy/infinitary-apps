@@ -1,11 +1,13 @@
 ---
 source:
   start:
-    "b9aff79b75b72acb"
+    "7c2f9e165ece3933"
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
+  "#ask-the-person-before-another-device-drives-a-computer":
+    "64c4ad00e4240006"
   "#download-the-samples":
-    "665023ecec23920c"
+    "3223afbfdcb79314"
   "#where-the-policy-lives":
     "02e77818291fbab3"
   "#on-a-mac":
@@ -23,11 +25,11 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "4ef91d6093e6c1c4"
+    "e535308ca800353f"
   "#what-the-switches-leave-out":
     "526cad75fc76f61d"
 title: 在你的組織中管理 Infinitary
-description: 給管理員看的。透過 Mac 設定描述檔、Windows 群組原則或原則檔案，在你管理的電腦上關閉船員的瀏覽器、遠端存取、診斷，以及個人自己的用量回報。
+description: 給管理員看的。透過 Mac 設定描述檔、Windows 群組原則或原則檔案，在你管理的電腦上關閉船員的瀏覽器、遠端存取、診斷，以及個人自己的用量回報，或在其他裝置操作某台電腦之前先取得許可。
 ---
 
 這一頁寫給執行 Infinitary 的電腦的管理員。
@@ -51,9 +53,23 @@ description: 給管理員看的。透過 Mac 設定描述檔、Windows 群組原
 
 不認識某個鍵的 Infinitary 版本會在設定中列出它，但不會因它關閉任何東西。
 
+## 在其他裝置操作電腦之前先詢問那裡的人 {#ask-the-person-before-another-device-drives-a-computer}
+
+另一個開關 `requireLocalApproval` 會讓遠端存取保持開啟，但會先詢問。
+在自己的原則把它設為 `true` 的電腦上，在那台電腦前的人同意之前，其他裝置都不能在那裡操作 Infinitary：
+
+- 另一台電腦上的大副在那裡開啟船員對話、傳訊息給它、從那裡複製檔案，或在那裡更新 Infinitary；
+- 另一台電腦上的視窗，或手機、平板，操作住在那裡的大副。
+
+那個人可以在那台電腦的 Infinitary 視窗中回答，也可以在有 **允許** 和 **暫時不要** 的系統通知中回答；在沒有螢幕的電腦上，則在終端機中用 `work allow` 和 `work end` 回答。
+船員啟動的程式無法回答。
+許可會寫明提出請求的裝置，持續 8 小時，除非那個人提前在設定中或用 `work end` 結束它。
+更新每次都會詢問，並寫明那裡的版本和將要更新到的版本。
+電腦等待期間，另一台裝置上的任務會顯示 **正在等待許可**，並寫明那台電腦；選擇 **暫時不要** 後，任務會重新排隊，Infinitary 可能會為它選擇另一台電腦。
+
 ## 下載範例 {#download-the-samples}
 
-每個範例都把四個開關設為 `true`。
+每個範例都把五個開關設為 `true`。
 刪除某個鍵或把它設為 `false`，對應的部分就會保持開啟。
 
 - [Mac 設定描述檔](/policy/infinitary.mobileconfig)（`infinitary.mobileconfig`）
@@ -172,6 +188,7 @@ printf '{"policy":"%s","signature":"%s"}' "$(base64 < policy.json | tr -d '\n')"
   這個人的 iPhone 或 iPad 會把這台電腦顯示為連絡不上。
 - 診斷關閉後，它在設定 → **一般** 中的那一列會顯示 **關閉** 以及設定它的位置，取代開關。
 - 用量回報關閉後，它在設定 → **智慧等級** 中的那一列同樣顯示 **關閉**，對已儲存的連線只提供 **移除**。
+- 需要許可時，它的那一列會寫明這條規則，並列出每個仍然有效的許可，旁邊有 **結束全部許可**。
 
 「一般」的其他內容請看 [設定](/zh-hant/settings/#general)，每個部分會傳送什麼請看 [哪些東西會離開你的電腦](/zh-hant/what-leaves-your-computer/)。
 

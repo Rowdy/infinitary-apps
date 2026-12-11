@@ -48,6 +48,7 @@ export type PolicyRules = Readonly<Record<string, PolicyKeyRule>>;
 export const POLICY_KEY_RULES = {
   disableBrowser: { kind: "switch" },
   disableRemoteAccess: { kind: "switch" },
+  requireLocalApproval: { kind: "switch" },
   restrictLoopbackMcp: { kind: "switch" },
   disableDiagnostics: { kind: "switch" },
   disableUsageConnection: { kind: "switch" },
@@ -562,6 +563,8 @@ export function policyKeyTitle(key: ManagedPolicyKey): string {
       return m.settingsPolicyBrowser();
     case "disableRemoteAccess":
       return m.settingsPolicyRemote();
+    case "requireLocalApproval":
+      return m.settingsPolicyLocalApproval();
     case "restrictLoopbackMcp":
       return m.settingsPolicyLoopbackMcp();
     case "disableDiagnostics":
