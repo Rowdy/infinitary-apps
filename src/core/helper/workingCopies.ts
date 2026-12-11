@@ -484,6 +484,8 @@ export class WorkingCopies {
     freshReading?: boolean,
     /** As the order's `workingBranch`: the review measures from it. */
     workingBranch?: string,
+    /** As the order's `since`: the version a reviewer conversation last read. */
+    since?: string,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
     const workspace = await this.workspaceOf(task);
     if (!workspace) throw new Error("The source task has no working copy here.");
@@ -523,6 +525,7 @@ export class WorkingCopies {
       base,
       batchBases,
     );
+    const sinceRead = since ? await this.workspace.sinceRead(workspace.repoDir, since, head) : null;
     return {
       headSha: head,
       ...(from ? { builtOn: from } : {}),
@@ -531,6 +534,7 @@ export class WorkingCopies {
       ...(changeReading ? { changeReading } : {}),
       ...(filesTree ? { filesTree } : {}),
       ...(changeLines ? { changeLines } : {}),
+      ...(sinceRead ? { since: sinceRead } : {}),
     };
   }
 
