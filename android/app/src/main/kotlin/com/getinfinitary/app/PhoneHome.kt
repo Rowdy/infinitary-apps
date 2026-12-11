@@ -7,6 +7,7 @@ import com.getinfinitary.app.scene.CharacterReactions
 import com.getinfinitary.kit.JoinLink
 import com.getinfinitary.kit.JoinedMac
 import com.getinfinitary.kit.PhoneError
+import com.getinfinitary.kit.PhoneGoogle
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneOnScreen
 import com.getinfinitary.kit.PhoneSession
@@ -47,6 +48,24 @@ class PhoneHome(private val context: Context, private val scope: CoroutineScope,
     /** Why the last join or link failed, in the words the joining screen shows. */
     val problem: StateFlow<String?> = _problem.asStateFlow()
     private val onScreen = PhoneOnScreen { (_screen.value as? Screen.Joined)?.session }
+    private var google: Pair<PhoneSession, PhoneGoogle>? = null
+
+    /**
+     * Google's row under Settings, Integrations, kept with the session rather than a window, so a waiting sign-in, its
+     * listener and its return check outlive a rotation or theme change that makes the window again; the sample has no
+     * computer to sign in on (docs/android.md, "Google in Settings").
+     */
+    fun google(session: PhoneSession): PhoneGoogle? {
+        if (session.isSample) return null
+        google?.takeIf { it.first === session }?.let { return it.second }
+        closeGoogle()
+        return PhoneGoogle(session, scope).also { google = session to it }
+    }
+
+    private fun closeGoogle() {
+        google?.second?.close()
+        google = null
+    }
 
     init {
         store.read()?.let { open(it) }
@@ -55,7 +74,7 @@ class PhoneHome(private val context: Context, private val scope: CoroutineScope,
     private fun open(mac: JoinedMac) {
         val session = PhoneSession(mac, PinnedDialer({ mac.pin }, keys), scope, appVersion)
         session.onMacChanged = { runCatching { store.write(it) } }
-        session.onRemoved = { store.clear(); _screen.value = Screen.Removed }
+        session.onRemoved = { store.clear(); closeGoogle(); _screen.value = Screen.Removed }
         _screen.value = Screen.Joined(session)
         if (onScreen.shown) session.start()
     }
@@ -150,6 +169,7 @@ class PhoneHome(private val context: Context, private val scope: CoroutineScope,
 
     fun forget() {
         (_screen.value as? Screen.Joined)?.session?.stop()
+        closeGoogle()
         store.clear()
         _screen.value = Screen.Join
     }

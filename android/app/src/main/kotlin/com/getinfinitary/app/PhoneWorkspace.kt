@@ -42,8 +42,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import com.getinfinitary.kit.PhoneGoogle
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -133,11 +131,7 @@ fun PhoneWorkspace(
     val bodies = remember { mutableStateMapOf<String, Int>() }
     val largest by produceState(PhoneGpu.PROMISED_TEXTURE) { value = withContext(Dispatchers.Default) { PhoneGpu.largestTexture } }
     DisposableEffect(scene) { onDispose { scene.release() } }
-    // Google's row under Settings, Integrations, kept while the workspace stands so a sign-in outlives the sheet; the
-    // sample has no computer to sign in on (docs/android.md, "Google in Settings").
-    val googleScope = rememberCoroutineScope()
-    val google = remember(session) { if (session.isSample) null else PhoneGoogle(session, googleScope) }
-    DisposableEffect(google) { onDispose { google?.close() } }
+    val google = remember(session) { home.google(session) }
     // The captain's glass answer: frost while the scene keeps Full or Light, the solid panel at Lean.
     val frosted = rememberFrost() && PhoneGpu.bodiesFit(bodies.values, largest) && scene.kept.value.frosts
     var tab by rememberSaveable { mutableStateOf(PhoneTab.Home) }
