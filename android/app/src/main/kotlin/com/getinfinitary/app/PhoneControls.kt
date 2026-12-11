@@ -11,6 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -86,12 +92,21 @@ fun PhoneField(
     singleLine: Boolean = false,
     enabled: Boolean = true,
     shape: Shape = RoundedCornerShape(PhoneTheme.controlRadius),
+    keyboard: KeyboardOptions = KeyboardOptions.Default,
+    actions: KeyboardActions = KeyboardActions.Default,
+    /** What a screen reader names the field by, where its placeholder alone does not say it. */
+    label: String? = null,
+    /** Drawn as dots, for a secret the person pastes. */
+    hidden: Boolean = false,
 ) {
     val palette = LocalPalette.current
     BasicTextField(
         value = value, onValueChange = onValue, enabled = enabled, singleLine = singleLine,
         textStyle = PhoneFonts.callout.copy(color = palette.text), cursorBrush = SolidColor(palette.accent),
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier),
+        keyboardOptions = keyboard, keyboardActions = actions,
+        visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier)
+            .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier),
         decorationBox = { inner ->
             Box(
                 Modifier.fillMaxWidth().background(palette.panel, shape).border(1.dp, palette.line, shape)

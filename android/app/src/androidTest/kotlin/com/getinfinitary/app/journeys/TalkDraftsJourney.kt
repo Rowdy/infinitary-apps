@@ -22,8 +22,8 @@ import org.junit.runner.RunWith
  * Completion: an unsent draft survives out of reach and is never sent by reconnecting; a message whose answer was lost
  * is taken back with the unconfirmed words, or kept quietly when the computer took it; a home past the phone's floor
  * still hears plain words and the line names the side to update; homes within either floor take the draft in full;
- * Ctrl-Shift-] and Ctrl-Shift-[ page the stage after a relaunch; Ctrl-Enter sends the multiline words once. The iPhone's
- * computer update from afar belongs to a later phase here and is not checked.
+ * Ctrl-Shift-] and Ctrl-Shift-[ page the stage after a relaunch; Ctrl-Enter sends the multiline words once; reading
+ * only, the phone still offers the older computer's own update, asks first, and sends Update and Update later.
  */
 @RunWith(AndroidJUnit4::class)
 class TalkDraftsJourney : Journey() {
@@ -140,6 +140,7 @@ class TalkDraftsJourney : Journey() {
         expect(reading?.optString("channel") == "inf:converse", "The message goes as a converse: $reading")
         expect(reading?.optJSONArray("args")?.opt(0) == older, "The older home takes one plain string: $reading")
         expect(!exists(By.res("change-notice")), "The home took the message, so nothing is taken back")
+        checkUpdateFromAfar()
 
         // A home at this phone's floor answers it in full, and the draft sends there.
         type(older)
@@ -221,6 +222,53 @@ class TalkDraftsJourney : Journey() {
     }
 
     private fun textOf(selector: BySelector, timeout: Long = WAIT_MS): String? = runCatching { waitFor(selector, timeout)?.text }.getOrNull()
+
+    /**
+     * INF-4012's direction 1 (docs/android.md, "Updating the computer"): reading only, the phone still brings the older
+     * computer up to date. The test home stands in for an updater with a newer version out, and Update asks first,
+     * naming the running work.
+     */
+    private fun checkUpdateFromAfar() {
+        home(
+            "home-update",
+            body = """{"version":"0.7.2-alpha.585","channel":"alpha","offered":"0.7.2-alpha.590","step":"offered","waitingFor":[],"stops":{"tasks":["Check the phone connection"],"jobs":0},"problem":null}""",
+        )
+        val line = By.res("home-update-line")
+        updateLineSays("Test Mac mini has 0.7.2-alpha.590 ready.", "The line under the box offers the newer version")
+        val update = { By.res("home-update").hasDescendant(By.text("Update Test Mac mini")) }
+        requireVisible(update(), "Update names the computer")
+        picture("home-update-offered")
+        tap(update())
+        requireVisible(By.res("home-update-confirm"), "Update asks first")
+        expect(exists(By.text("Update Test Mac mini to 0.7.2-alpha.590?")), "The question names the computer and the version")
+        expect(
+            exists(By.textContains("Check the phone connection")),
+            "The question names the running work that finishes first",
+        )
+        picture("home-update-confirm")
+        tap(By.res("home-update-confirm"))
+        if (!waitUntil(20_000) { textOf(line, 1_000)?.startsWith("Saving work on Test Mac mini.") == true }) {
+            problems += "After Update the line says the computer saves its work: \"${textOf(line, 1_000)}\"\n${dump()}"
+        }
+        requireVisible(By.res("home-update-later"), "While it saves, Update later is offered")
+        picture("home-update-saving")
+        tap(By.res("home-update-later"))
+        requireVisible(update(), "Update later keeps the version, and Update is offered again", 20_000)
+        val asks = home("home-update-state", method = "GET").getJSONArray("asks")
+        val sent = (0 until asks.length()).map { asks.getString(it) }.filter { it != "inf:home-update:status" }
+        expect(sent == listOf("inf:home-update:install", "inf:home-update:later"), "The older home took Update, then Update later: $sent")
+        home("home-update", body = "")
+        // Back on the computer's own updater, nothing is offered from afar; the phone reads it on its next poll.
+        updateLineSays("This copy is updated at the computer itself, not from afar.", "The line says where this copy updates")
+        requireGone(By.res("home-update"), "With nothing offered from afar, Update leaves")
+    }
+
+    private fun updateLineSays(words: String, why: String) {
+        var said: String? = null
+        if (!waitUntil(20_000) { textOf(By.res("home-update-line"), 1_000).also { said = it } == words }) {
+            problems += "$why: \"$said\"\n${dump()}"
+        }
+    }
 
     private fun photosOff(): Boolean = waitFor(By.res("photos-button"), 1_000)?.isEnabled != true
 
