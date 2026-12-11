@@ -98,7 +98,6 @@ import type {
 } from "./connectionTypes";
 import { CONTRACT_CHANGES, changeLists, contractChange, listsChange } from "./contractChanges";
 import * as controlOff from "./controlOff";
-import { decisionModelKeysFor } from "./decisionModelKeysCompatibility";
 import { bindConnectionListener } from "./deviceListener";
 import { readsFrameParts } from "./frameParts";
 import { heldAsks } from "./heldAsks";
@@ -117,6 +116,7 @@ import { FIRST_REQUEST_ID, OrderTooLongError } from "./orderFrame";
 import { answerPair } from "./pairRequest";
 import { reposFor } from "./projectFileCompatibility";
 import { readBody } from "./requestBody";
+import { secretConsumersFor } from "./secretConsumersCompatibility";
 import { webSearchServicesFor } from "./webSearchServicesCompatibility";
 
 /** A phone says how long its catch-up took (`catch-up-shown.md`). */
@@ -944,7 +944,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
                   channel,
                   webSearchServicesFor(
                     channel,
-                    decisionModelKeysFor(channel, answered, client.changes),
+                    secretConsumersFor(channel, answered, client.changes),
                     client.changes,
                   ),
                   client.changes,
