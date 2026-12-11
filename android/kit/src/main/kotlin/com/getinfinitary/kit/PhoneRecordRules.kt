@@ -257,8 +257,7 @@ object PhoneRecord {
      * Info, then Cards with its count once the task showed one, Files with its count once a card held a file, picture,
      * recording or sound clip, Activity once it has a line, Crewmate once a crewmate ran it; none while there is only
      * Info. The captain placed Files on INF-9315: "Info, Cards, Files, Activity, Crewmate, Browser". `files` is the Files
-     * tab's count, the iPhone's `PhoneTaskFiles.list(task.cards).count`, which the Android kit leaves to the caller
-     * until the Files tab is ported.
+     * tab's count, `PhoneTaskFiles.list(task.cards).count`.
      */
     fun tabs(task: PhoneTask, files: Int): List<Tab> {
         val tabs = mutableListOf<Tab>(Tab.info)
