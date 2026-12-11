@@ -5,7 +5,7 @@ source:
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
   "#ask-the-person-before-another-device-drives-a-computer":
-    "3345cdd1e5141efc"
+    "afd182ab4ca0e4e3"
   "#download-the-samples":
     "3223afbfdcb79314"
   "#where-the-policy-lives":
@@ -66,7 +66,8 @@ Un programme lancé par l’équipage ne peut pas répondre.
 Un accord nomme l’appareil qui l’a demandé et dure 8 heures, sauf si la personne y met fin plus tôt dans les Réglages ou avec `work end`.
 Une mise à jour demande à chaque fois, en nommant la version présente et celle qu’elle deviendrait.
 Dans un terminal, `work allow --update` autorise cette seule mise à jour.
-Pendant qu’un ordinateur attend, la tâche de l’autre appareil affiche **En attente d’un accord sur** cet ordinateur ; après **Pas maintenant**, la tâche reprend sa place dans la file, et Infinitary peut choisir un autre ordinateur pour elle.
+Pendant qu’un ordinateur attend, la tâche de l’autre appareil affiche **En attente d’un accord sur** cet ordinateur.
+Après **Pas maintenant**, une tâche qu’Infinitary a placée de lui-même passe sur un autre ordinateur, et une tâche que tu as mise sur cet ordinateur attend dans la Réserve jusqu’à ce que tu la démarres.
 
 ## Télécharger les exemples {#download-the-samples}
 
