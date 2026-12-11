@@ -113816,7 +113816,8 @@
                   "type": "string",
                   "enum": [
                     "usage-report",
-                    "web-search"
+                    "web-search",
+                    "decision-models"
                   ]
                 },
                 "unnamed": {
@@ -114629,7 +114630,8 @@
                   "type": "string",
                   "enum": [
                     "usage-report",
-                    "web-search"
+                    "web-search",
+                    "decision-models"
                   ]
                 },
                 "unnamed": {
@@ -115924,7 +115926,8 @@
                   "type": "string",
                   "enum": [
                     "usage-report",
-                    "web-search"
+                    "web-search",
+                    "decision-models"
                   ]
                 },
                 "unnamed": {
