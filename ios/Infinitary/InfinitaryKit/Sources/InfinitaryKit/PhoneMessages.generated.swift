@@ -5120,6 +5120,7 @@ public enum PhoneMessages {
     public static func `settingsHooksFileUnreadable`() -> String { PhoneWords.format("settingsHooksFileUnreadable", []) }
     public static func `settingsHooksFoundIn`(`file`: String, `source`: String) -> String { PhoneWords.format("settingsHooksFoundIn", [`file`, `source`]) }
     public static func `settingsHooksHideFile`() -> String { PhoneWords.format("settingsHooksHideFile", []) }
+    public static func `settingsHooksIfIgnored`(`rule`: String) -> String { PhoneWords.format("settingsHooksIfIgnored", [`rule`]) }
     public static func `settingsHooksManagedOnly`() -> String { PhoneWords.format("settingsHooksManagedOnly", []) }
     public static func `settingsHooksNone`() -> String { PhoneWords.format("settingsHooksNone", []) }
     public static func `settingsHooksNotRunEvent`() -> String { PhoneWords.format("settingsHooksNotRunEvent", []) }
@@ -12277,6 +12278,7 @@ extension PhoneWords {
         "settingsHooksFileUnreadable": [],
         "settingsHooksFoundIn": ["file", "source"],
         "settingsHooksHideFile": [],
+        "settingsHooksIfIgnored": ["rule"],
         "settingsHooksManagedOnly": [],
         "settingsHooksNone": [],
         "settingsHooksNotRunEvent": [],
