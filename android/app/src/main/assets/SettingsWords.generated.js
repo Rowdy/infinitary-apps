@@ -20882,6 +20882,13 @@ ${events}` : prompt;
   function shortCommit(commit) {
     return commit.slice(0, 7);
   }
+  const REMOTE_KINDS = [
+    "phones",
+    "computer-windows",
+    "work-computers",
+    "this-computer-users"
+  ];
+  _enum(REMOTE_KINDS);
   const deviceAbilitySchema = _enum(["control", "work"]);
   const abilityFixedSchema = _enum([
     "phone",
@@ -20890,7 +20897,8 @@ ${events}` : prompt;
     "same-computer",
     "joined-before",
     "runs-first-mate",
-    "runner-work"
+    "runner-work",
+    "policy"
   ]);
   const abilitySwitchSchema = strictObject({
     on: boolean(),

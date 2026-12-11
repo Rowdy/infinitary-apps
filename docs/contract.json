@@ -15658,7 +15658,8 @@
                         "same-computer",
                         "joined-before",
                         "runs-first-mate",
-                        "runner-work"
+                        "runner-work",
+                        "policy"
                       ]
                     }
                   },
@@ -15681,7 +15682,8 @@
                         "same-computer",
                         "joined-before",
                         "runs-first-mate",
-                        "runner-work"
+                        "runner-work",
+                        "policy"
                       ]
                     }
                   },
@@ -16331,7 +16333,8 @@
                           "same-computer",
                           "joined-before",
                           "runs-first-mate",
-                          "runner-work"
+                          "runner-work",
+                          "policy"
                         ]
                       }
                     },
@@ -16354,7 +16357,8 @@
                           "same-computer",
                           "joined-before",
                           "runs-first-mate",
-                          "runner-work"
+                          "runner-work",
+                          "policy"
                         ]
                       }
                     },
@@ -17473,7 +17477,8 @@
                           "same-computer",
                           "joined-before",
                           "runs-first-mate",
-                          "runner-work"
+                          "runner-work",
+                          "policy"
                         ]
                       }
                     },
@@ -17496,7 +17501,8 @@
                           "same-computer",
                           "joined-before",
                           "runs-first-mate",
-                          "runner-work"
+                          "runner-work",
+                          "policy"
                         ]
                       }
                     },
@@ -19619,6 +19625,14 @@
                             "maxLength": 2048
                           }
                         },
+                        "allowRemoteAccess": {
+                          "maxItems": 256,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 2048
+                          }
+                        },
                         "autoReview": {
                           "type": "object",
                           "properties": {
@@ -19765,6 +19779,14 @@
                           "type": "boolean"
                         },
                         "allowedApprovalModes": {
+                          "maxItems": 256,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "maxLength": 2048
+                          }
+                        },
+                        "allowRemoteAccess": {
                           "maxItems": 256,
                           "type": "array",
                           "items": {
@@ -19941,6 +19963,21 @@
                     "type": "boolean"
                   },
                   "allowedApprovalModes": {
+                    "default": null,
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 2048
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allowRemoteAccess": {
                     "default": null,
                     "anyOf": [
                       {
@@ -20275,7 +20312,8 @@
                       "same-computer",
                       "joined-before",
                       "runs-first-mate",
-                      "runner-work"
+                      "runner-work",
+                      "policy"
                     ]
                   }
                 },
@@ -20298,7 +20336,8 @@
                       "same-computer",
                       "joined-before",
                       "runs-first-mate",
-                      "runner-work"
+                      "runner-work",
+                      "policy"
                     ]
                   }
                 },
@@ -20925,7 +20964,8 @@
                       "same-computer",
                       "joined-before",
                       "runs-first-mate",
-                      "runner-work"
+                      "runner-work",
+                      "policy"
                     ]
                   }
                 },
@@ -20948,7 +20988,8 @@
                       "same-computer",
                       "joined-before",
                       "runs-first-mate",
-                      "runner-work"
+                      "runner-work",
+                      "policy"
                     ]
                   }
                 },
@@ -21489,7 +21530,8 @@
                       "same-computer",
                       "joined-before",
                       "runs-first-mate",
-                      "runner-work"
+                      "runner-work",
+                      "policy"
                     ]
                   }
                 },
@@ -21512,7 +21554,8 @@
                       "same-computer",
                       "joined-before",
                       "runs-first-mate",
-                      "runner-work"
+                      "runner-work",
+                      "policy"
                     ]
                   }
                 },
@@ -22406,7 +22449,8 @@
                           "same-computer",
                           "joined-before",
                           "runs-first-mate",
-                          "runner-work"
+                          "runner-work",
+                          "policy"
                         ]
                       }
                     },
@@ -22429,7 +22473,8 @@
                           "same-computer",
                           "joined-before",
                           "runs-first-mate",
-                          "runner-work"
+                          "runner-work",
+                          "policy"
                         ]
                       }
                     },
@@ -89474,6 +89519,14 @@
                         "maxLength": 2048
                       }
                     },
+                    "allowRemoteAccess": {
+                      "maxItems": 256,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2048
+                      }
+                    },
                     "autoReview": {
                       "type": "object",
                       "properties": {
@@ -89621,6 +89674,14 @@
                       "type": "boolean"
                     },
                     "allowedApprovalModes": {
+                      "maxItems": 256,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2048
+                      }
+                    },
+                    "allowRemoteAccess": {
                       "maxItems": 256,
                       "type": "array",
                       "items": {
@@ -89812,6 +89873,21 @@
                   }
                 ]
               },
+              "allowRemoteAccess": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 2048
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "autoReview": {
                 "default": {
                   "environment": [],
@@ -89896,6 +89972,7 @@
               "disableRepositorySkills",
               "disableBuiltInBrowserEngine",
               "allowedApprovalModes",
+              "allowRemoteAccess",
               "autoReview",
               "updateChannel",
               "runbooks"
@@ -165216,7 +165293,8 @@
                         "same-computer",
                         "joined-before",
                         "runs-first-mate",
-                        "runner-work"
+                        "runner-work",
+                        "policy"
                       ]
                     }
                   },
@@ -165239,7 +165317,8 @@
                         "same-computer",
                         "joined-before",
                         "runs-first-mate",
-                        "runner-work"
+                        "runner-work",
+                        "policy"
                       ]
                     }
                   },
@@ -166794,6 +166873,14 @@
                         "maxLength": 2048
                       }
                     },
+                    "allowRemoteAccess": {
+                      "maxItems": 256,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2048
+                      }
+                    },
                     "autoReview": {
                       "type": "object",
                       "properties": {
@@ -166941,6 +167028,14 @@
                       "type": "boolean"
                     },
                     "allowedApprovalModes": {
+                      "maxItems": 256,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "maxLength": 2048
+                      }
+                    },
+                    "allowRemoteAccess": {
                       "maxItems": 256,
                       "type": "array",
                       "items": {
@@ -167132,6 +167227,21 @@
                   }
                 ]
               },
+              "allowRemoteAccess": {
+                "default": null,
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 2048
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "autoReview": {
                 "default": {
                   "environment": [],
@@ -167216,6 +167326,7 @@
               "disableRepositorySkills",
               "disableBuiltInBrowserEngine",
               "allowedApprovalModes",
+              "allowRemoteAccess",
               "autoReview",
               "updateChannel",
               "runbooks"

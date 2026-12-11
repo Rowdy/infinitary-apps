@@ -20,7 +20,7 @@ import {
   type WorkInvokeChannel,
 } from "@shared/ipc";
 import { KNOWLEDGE_OFF } from "@shared/knowledge";
-import { REMOTE_ACCESS_DISABLED } from "@shared/managedPolicy";
+import { refusalUnless } from "@shared/managedPolicy";
 import { OWN_WINDOW_WORDS } from "@shared/ownWindow";
 import { panelSettingsNow } from "@shared/panelSettings";
 import { type PanelRead, panelNamed } from "@shared/panelSignIns";
@@ -216,7 +216,9 @@ export type CoreDispatcherOptions = {
 
 export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispatch {
   const { services, host, emit, ownWindow } = options;
-  const remoteOff = () => services.policy.current().effective.disableRemoteAccess;
+  const policyNow = () => services.policy.current().effective;
+  const workRefused = () => refusalUnless(policyNow(), ["work-computers"]);
+  const tailscaleRefused = () => refusalUnless(policyNow(), ["phones", "work-computers"]);
   const readBrowserData = () => services.browserData ?? services.browsers;
   const withoutDisabledBrowser = <
     T extends Parameters<typeof withoutBrowserAttachment>[0] & { taskId?: string | undefined },
@@ -672,7 +674,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:devices:tailscale:get": () => services.tailscale.status(),
     "inf:devices:tailscale:devices": () => deviceTailscale.list(),
     "inf:devices:tailscale:set": ({ enabled, deviceId }) => {
-      if (remoteOff()) throw new Error(REMOTE_ACCESS_DISABLED);
+      const refused = tailscaleRefused();
+      if (refused) throw new Error(refused);
       return deviceTailscale.setEnabled(deviceId, enabled);
     },
     "inf:devices:tailscale:logout": (input) => deviceTailscale.logout(input?.deviceId),
@@ -1383,8 +1386,8 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:forges:changes": () => services.forgeChanges(),
 
     ...secretsHandlers(services),
-    ...homeMoveHandlers(options.homeMove, remoteOff),
-    ...standbyHandlers(options.standbys, remoteOff),
+    ...homeMoveHandlers(options.homeMove, workRefused),
+    ...standbyHandlers(options.standbys, workRefused),
     // Integrations (docs/integrations.md): Settings and app_change alike.
     "inf:integrations:list": () => services.integrations.view(),
     "inf:integrations:add": (server, how) =>
