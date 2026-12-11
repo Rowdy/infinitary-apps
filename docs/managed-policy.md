@@ -293,10 +293,10 @@ Settings > General's Crew actions row offers the three modes in a select, with a
 The docs site serves an administrator's samples from `docs-site/public/policy/`, laid out as a policy folder, and its page "Manage Infinitary in your organization" (`manage-in-your-organization.md`) explains them:
 
 - `infinitary.mobileconfig`, a Mac configuration profile whose settings payload has the type `com.getinfinitary.infinitary`, with the policy address keys in a note an administrator deletes to use them;
-- `Infinitary.admx` and `en-US/Infinitary.adml`, Group Policy templates for `Software\Policies\Infinitary`, each policy for the computer and for each account;
+- `Infinitary.admx` and `en-US/Infinitary.adml`, Group Policy templates for `Software\Policies\Infinitary`, each policy for the computer and for each account: `allowedApprovalModes` as a list of numbered values in its own subkey, and `autoReview` as a subkey of one `REG_MULTI_SZ` per list;
 - `managed-policy.json`, and `managed-policy.d/policy-address.json` with the policy address keys.
 
-Each sets `disableBrowser`, `disableRemoteAccess`, `disableDiagnostics` and `disableUsageConnection`, and names a placeholder address whose key's private half was thrown away, so a sample deployed unchanged never applies a copy.
+Each sets `disableBrowser`, `disableRemoteAccess`, `disableDiagnostics` and `disableUsageConnection`, allows the `auto` and `ask` approval modes, gives one example rule in each `autoReview` list, and names a placeholder address whose key's private half was thrown away, so a sample deployed unchanged never applies a copy.
 `src/core/policy/policySamples.test.ts` reads the folder through the reader and the templates as the registry values Group Policy writes for them, and `policySamples.plist.integration.test.ts` reads the profile on a Mac as macOS installs it; each holds that every key a sample sets is one this version knows.
 A key added to the samples is added to the page in every docs site language.
 
