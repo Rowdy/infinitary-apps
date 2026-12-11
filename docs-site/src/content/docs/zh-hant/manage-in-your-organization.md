@@ -5,7 +5,7 @@ source:
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
   "#ask-the-person-before-another-device-drives-a-computer":
-    "64c4ad00e4240006"
+    "3345cdd1e5141efc"
   "#download-the-samples":
     "3223afbfdcb79314"
   "#where-the-policy-lives":
@@ -65,6 +65,7 @@ description: 給管理員看的。透過 Mac 設定描述檔、Windows 群組原
 船員啟動的程式無法回答。
 許可會寫明提出請求的裝置，持續 8 小時，除非那個人提前在設定中或用 `work end` 結束它。
 更新每次都會詢問，並寫明那裡的版本和將要更新到的版本。
+在終端機中，`work allow --update` 只允許這一次更新。
 電腦等待期間，另一台裝置上的任務會顯示 **正在等待許可**，並寫明那台電腦；選擇 **暫時不要** 後，任務會重新排隊，Infinitary 可能會為它選擇另一台電腦。
 
 ## 下載範例 {#download-the-samples}

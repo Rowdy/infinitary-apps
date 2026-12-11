@@ -109,6 +109,7 @@ const ALL_ON = {
   disableClaudePluginSkills: true,
   disableRepositorySkills: true,
   disableBuiltInBrowserEngine: true,
+  requireLocalApproval: true,
   // An unreadable address leaves only the ask approval mode and adds no review rule.
   allowedApprovalModes: [],
   autoReview: { environment: [], allow: [], soft_deny: [], hard_deny: [] },

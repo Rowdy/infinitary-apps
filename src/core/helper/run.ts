@@ -112,9 +112,7 @@ import { type LoadLine, workLoadLine } from "../placed/loadLine";
 import { answerPlacementFacts } from "../placed/placementFacts";
 import { readProcessPass } from "../placed/processResources";
 import { ResourceSampler } from "../placed/resourceSampler";
-import { createLocalYes } from "../policy/localYes";
-import { LocalYesDoorServer } from "../policy/localYesDoor";
-import { localYesNotices } from "../policy/localYesNotices";
+import type { ShellGroups } from "../placed/shellGroups";
 import { gateHomeOrder } from "../policy/localYesOrders";
 import { createManagedPolicy, type ManagedPolicyOwner } from "../policy/managedPolicy";
 import { POLICY_ADDRESS_FOLDER, policyUserAgent } from "../policy/policyAddress";
@@ -177,6 +175,7 @@ import {
   recoverPackageTrial,
 } from "./updateTrial";
 import { helperWords, homeLabel } from "./words";
+import { startWorkLocalYes } from "./workLocalYes";
 
 /** A home that reads a computer's administrator policy (`managed-policy.md`). */
 const MANAGED_POLICY = contractChange("managed-policy");
@@ -358,6 +357,8 @@ export type StartHelperOptions = {
     watchFactories?: (factories: Partial<SessionFactories>) => Partial<SessionFactories>;
     load?: LoadLine;
     leftBehind?: LeftBehindHere;
+    /** Where the crew's shells here are kept, which the yes door refuses (`ShellGroups`). */
+    shellGroups?: ShellGroups;
     ask: (channel: WorkInvokeChannel, args: unknown, signal?: AbortSignal) => Promise<unknown>;
     tell: (channel: WorkInvokeChannel, args: unknown) => Promise<unknown>;
     browser?: ComputerBrowserParts;
@@ -604,30 +605,23 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // Each task's key as its home opened it here, once the conversations
   // have loaded (below); none before, as a computer given no work has none.
   let taskKeyOf = (_task: string): string | null => null;
-  // The yes at this computer (docs/managed-policy.md, "A yes on this
-  // computer"): its home's orders wait for its person while its own policy
-  // asks, and only this run writes it.
-  let ownName: string = COMPUTER.One;
-  void computerName()
-    .then((named) => {
-      ownName = named;
-    })
-    .catch(() => undefined);
-  const localYes = createLocalYes({
-    folder: dataDir,
+  // The yes at this computer: its home's orders wait for its person while its own policy asks.
+  const {
+    yes: localYes,
+    shellGroups,
+    stop: stopLocalYes,
+  } = startWorkLocalYes({
+    dataDir,
     required: () => heldPolicy.effective.requireLocalApproval === true,
-    computer: () => ownName,
     ...(options.now ? { now: options.now } : {}),
+    ...(options.notifications?.ask ? { ask: options.notifications.ask } : {}),
+    home: () => ({
+      deviceId: joined.grant.homeKey,
+      name: link.state().name ?? name ?? COMPUTER.One,
+    }),
+    version: options.appVersion,
+    log,
   });
-  // Its notification asks the person here, where this computer draws one with buttons.
-  const stopAsking = options.notifications?.ask
-    ? localYes.addAsker(localYesNotices(localYes, options.notifications.ask))
-    : undefined;
-  const localYesDoor = new LocalYesDoorServer({ folder: dataDir, yes: localYes });
-  void localYesDoor
-    .open()
-    // i18n-exempt: a line in that computer's own log, never shown
-    .catch((error) => log(`could not open the door to this computer's yes: ${String(error)}`));
   const orgTelemetry = options.orgTelemetry?.({
     dataDir,
     version: options.appVersion ?? "0.0.0",
@@ -914,6 +908,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
             : {}),
           load: loadLine,
           leftBehind,
+          shellGroups,
           ask: (channel, args, signal) => link.ask(channel, args, signal),
           // A browser's fact and pictures go once, while the home is in reach.
           tell: (channel, args) => link.invoke(channel, args),
@@ -980,8 +975,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     if (!options.managedPolicy)
       void policyOwner.then((owner) => owner.stop()).catch(() => undefined);
     orgTelemetry?.stop();
-    stopAsking?.();
-    localYesDoor.close();
+    stopLocalYes();
     clearInterval(alive);
     resources.dispose();
     takeOver?.dispose();

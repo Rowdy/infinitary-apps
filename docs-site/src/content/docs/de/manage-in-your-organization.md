@@ -5,7 +5,7 @@ source:
   "#what-you-can-turn-off":
     "76b616b8e61f2914"
   "#ask-the-person-before-another-device-drives-a-computer":
-    "64c4ad00e4240006"
+    "3345cdd1e5141efc"
   "#download-the-samples":
     "3223afbfdcb79314"
   "#where-the-policy-lives":
@@ -65,6 +65,7 @@ Die Person antwortet im Fenster von Infinitary auf diesem Computer, in einer Mit
 Ein Programm, das die Crew gestartet hat, kann nicht antworten.
 Eine Zustimmung nennt das Gerät, das gefragt hat, und gilt 8 Stunden, außer die Person beendet sie früher in den Einstellungen oder mit `work end`.
 Ein Update fragt jedes Mal und nennt die Version dort und die Version, die daraus würde.
+Im Terminal lässt `work allow --update` genau dieses eine Update zu.
 Während ein Computer wartet, zeigt die Aufgabe des anderen Geräts **Wartet auf Zustimmung an** diesem Computer; nach **Nicht jetzt** reiht sich die Aufgabe wieder ein, und Infinitary kann einen anderen Computer für sie wählen.
 
 ## Die Beispiele herunterladen {#download-the-samples}
