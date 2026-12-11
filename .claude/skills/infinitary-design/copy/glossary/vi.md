@@ -24,8 +24,8 @@ Vietnamese does not inflect nouns for plural, so every plural message gives only
 | allowance reader (a command that reads an allowance Infinitary cannot) | trình đọc hạn mức | The row's menu item and its tag's short form follow it. |
 | Always allow (secrets approval button) | Luôn cho phép | Saves one exact run for any task. |
 | Appearance | Giao diện | |
-| Approve and build / Save and defer (a plan card's buttons) | Duyệt và xây dựng / Lưu và để sau | |
 | approval mode (`allowedApprovalModes`) | chế độ phê duyệt | One of the Crew actions modes an organization's policy allows. |
+| Approve and build / Save and defer (a plan card's buttons) | Duyệt và xây dựng / Lưu và để sau | |
 | Approves secret uses (switch) | Duyệt việc dùng bí mật | The computer's Settings → Devices should show the same words. |
 | Ask before merging | Hỏi trước khi gộp | |
 | Ask first | Hỏi trước | a Crew actions mode |
