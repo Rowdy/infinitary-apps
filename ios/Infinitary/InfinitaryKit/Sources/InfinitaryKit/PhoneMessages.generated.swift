@@ -5120,6 +5120,7 @@ public enum PhoneMessages {
     public static func `settingsHooksFileUnreadable`() -> String { PhoneWords.format("settingsHooksFileUnreadable", []) }
     public static func `settingsHooksFoundIn`(`file`: String, `source`: String) -> String { PhoneWords.format("settingsHooksFoundIn", [`file`, `source`]) }
     public static func `settingsHooksHideFile`() -> String { PhoneWords.format("settingsHooksHideFile", []) }
+    public static func `settingsHooksManagedOnly`() -> String { PhoneWords.format("settingsHooksManagedOnly", []) }
     public static func `settingsHooksNone`() -> String { PhoneWords.format("settingsHooksNone", []) }
     public static func `settingsHooksNotRunEvent`() -> String { PhoneWords.format("settingsHooksNotRunEvent", []) }
     public static func `settingsHooksNotRunLargeFile`() -> String { PhoneWords.format("settingsHooksNotRunLargeFile", []) }
@@ -5130,6 +5131,16 @@ public enum PhoneMessages {
     public static func `settingsHooksNotRunTooMany`() -> String { PhoneWords.format("settingsHooksNotRunTooMany", []) }
     public static func `settingsHooksNotRunType`() -> String { PhoneWords.format("settingsHooksNotRunType", []) }
     public static func `settingsHooksNotRunWorkingCopyFile`() -> String { PhoneWords.format("settingsHooksNotRunWorkingCopyFile", []) }
+    public static func `settingsHooksOrganization`() -> String { PhoneWords.format("settingsHooksOrganization", []) }
+    public static func `settingsHooksOrganizationNote`() -> String { PhoneWords.format("settingsHooksOrganizationNote", []) }
+    public static func `settingsHooksOrganizationRuns`() -> String { PhoneWords.format("settingsHooksOrganizationRuns", []) }
+    public static func `settingsHooksOrganizationStops`() -> String { PhoneWords.format("settingsHooksOrganizationStops", []) }
+    public static func `settingsHooksProblemArgs`() -> String { PhoneWords.format("settingsHooksProblemArgs", []) }
+    public static func `settingsHooksProblemMatcher`() -> String { PhoneWords.format("settingsHooksProblemMatcher", []) }
+    public static func `settingsHooksProblemNoCommand`() -> String { PhoneWords.format("settingsHooksProblemNoCommand", []) }
+    public static func `settingsHooksProblemNotAbsolute`() -> String { PhoneWords.format("settingsHooksProblemNotAbsolute", []) }
+    public static func `settingsHooksProblemTimeout`() -> String { PhoneWords.format("settingsHooksProblemTimeout", []) }
+    public static func `settingsHooksProblemWorkingCopy`() -> String { PhoneWords.format("settingsHooksProblemWorkingCopy", []) }
     public static func `settingsHooksReadFile`() -> String { PhoneWords.format("settingsHooksReadFile", []) }
     public static func `settingsHooksRefusedCannotRun`() -> String { PhoneWords.format("settingsHooksRefusedCannotRun", []) }
     public static func `settingsHooksRefusedChanged`() -> String { PhoneWords.format("settingsHooksRefusedChanged", []) }
@@ -5454,6 +5465,8 @@ public enum PhoneMessages {
     public static func `settingsPolicyDiagnosticsOff`() -> String { PhoneWords.format("settingsPolicyDiagnosticsOff", []) }
     public static func `settingsPolicyFrom`(`sources`: String) -> String { PhoneWords.format("settingsPolicyFrom", [`sources`]) }
     public static func `settingsPolicyHeading`() -> String { PhoneWords.format("settingsPolicyHeading", []) }
+    public static func `settingsPolicyHooks`() -> String { PhoneWords.format("settingsPolicyHooks", []) }
+    public static func `settingsPolicyHooksRun`() -> String { PhoneWords.format("settingsPolicyHooksRun", []) }
     public static func `settingsPolicyIntro`() -> String { PhoneWords.format("settingsPolicyIntro", []) }
     public static func `settingsPolicyLimited`() -> String { PhoneWords.format("settingsPolicyLimited", []) }
     public static func `settingsPolicyListAllowedNone`() -> String { PhoneWords.format("settingsPolicyListAllowedNone", []) }
@@ -5464,6 +5477,8 @@ public enum PhoneMessages {
     public static func `settingsPolicyLockedOn`() -> String { PhoneWords.format("settingsPolicyLockedOn", []) }
     public static func `settingsPolicyLoopbackMcp`() -> String { PhoneWords.format("settingsPolicyLoopbackMcp", []) }
     public static func `settingsPolicyLoopbackMcpLimited`() -> String { PhoneWords.format("settingsPolicyLoopbackMcpLimited", []) }
+    public static func `settingsPolicyManagedHooksOnly`() -> String { PhoneWords.format("settingsPolicyManagedHooksOnly", []) }
+    public static func `settingsPolicyManagedHooksOnlyOff`() -> String { PhoneWords.format("settingsPolicyManagedHooksOnlyOff", []) }
     public static func `settingsPolicyOff`() -> String { PhoneWords.format("settingsPolicyOff", []) }
     public static func `settingsPolicyOn`() -> String { PhoneWords.format("settingsPolicyOn", []) }
     public static func `settingsPolicyPersonal`() -> String { PhoneWords.format("settingsPolicyPersonal", []) }
@@ -12262,6 +12277,7 @@ extension PhoneWords {
         "settingsHooksFileUnreadable": [],
         "settingsHooksFoundIn": ["file", "source"],
         "settingsHooksHideFile": [],
+        "settingsHooksManagedOnly": [],
         "settingsHooksNone": [],
         "settingsHooksNotRunEvent": [],
         "settingsHooksNotRunLargeFile": [],
@@ -12272,6 +12288,16 @@ extension PhoneWords {
         "settingsHooksNotRunTooMany": [],
         "settingsHooksNotRunType": [],
         "settingsHooksNotRunWorkingCopyFile": [],
+        "settingsHooksOrganization": [],
+        "settingsHooksOrganizationNote": [],
+        "settingsHooksOrganizationRuns": [],
+        "settingsHooksOrganizationStops": [],
+        "settingsHooksProblemArgs": [],
+        "settingsHooksProblemMatcher": [],
+        "settingsHooksProblemNoCommand": [],
+        "settingsHooksProblemNotAbsolute": [],
+        "settingsHooksProblemTimeout": [],
+        "settingsHooksProblemWorkingCopy": [],
         "settingsHooksReadFile": [],
         "settingsHooksRefusedCannotRun": [],
         "settingsHooksRefusedChanged": [],
@@ -12596,6 +12622,8 @@ extension PhoneWords {
         "settingsPolicyDiagnosticsOff": [],
         "settingsPolicyFrom": ["sources"],
         "settingsPolicyHeading": [],
+        "settingsPolicyHooks": [],
+        "settingsPolicyHooksRun": [],
         "settingsPolicyIntro": [],
         "settingsPolicyLimited": [],
         "settingsPolicyListAllowedNone": [],
@@ -12606,6 +12634,8 @@ extension PhoneWords {
         "settingsPolicyLockedOn": [],
         "settingsPolicyLoopbackMcp": [],
         "settingsPolicyLoopbackMcpLimited": [],
+        "settingsPolicyManagedHooksOnly": [],
+        "settingsPolicyManagedHooksOnlyOff": [],
         "settingsPolicyOff": [],
         "settingsPolicyOn": [],
         "settingsPolicyPersonal": [],

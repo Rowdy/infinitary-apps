@@ -5114,6 +5114,7 @@ settingsHooksFileNotText
 settingsHooksFileUnreadable		
 settingsHooksFoundIn	file,source	
 settingsHooksHideFile		
+settingsHooksManagedOnly		
 settingsHooksNone		
 settingsHooksNotRunEvent		
 settingsHooksNotRunLargeFile		
@@ -5124,6 +5125,16 @@ settingsHooksNotRunTimeout
 settingsHooksNotRunTooMany		
 settingsHooksNotRunType		
 settingsHooksNotRunWorkingCopyFile		
+settingsHooksOrganization		
+settingsHooksOrganizationNote		
+settingsHooksOrganizationRuns		
+settingsHooksOrganizationStops		
+settingsHooksProblemArgs		
+settingsHooksProblemMatcher		
+settingsHooksProblemNoCommand		
+settingsHooksProblemNotAbsolute		
+settingsHooksProblemTimeout		
+settingsHooksProblemWorkingCopy		
 settingsHooksReadFile		
 settingsHooksRefusedCannotRun		
 settingsHooksRefusedChanged		
@@ -5448,6 +5459,8 @@ settingsPolicyDiagnostics
 settingsPolicyDiagnosticsOff		
 settingsPolicyFrom	sources	
 settingsPolicyHeading		
+settingsPolicyHooks		
+settingsPolicyHooksRun		
 settingsPolicyIntro		
 settingsPolicyLimited		
 settingsPolicyListAllowedNone		
@@ -5458,6 +5471,8 @@ settingsPolicyLockedFrom	sources
 settingsPolicyLockedOn		
 settingsPolicyLoopbackMcp		
 settingsPolicyLoopbackMcpLimited		
+settingsPolicyManagedHooksOnly		
+settingsPolicyManagedHooksOnlyOff		
 settingsPolicyOff		
 settingsPolicyOn		
 settingsPolicyPersonal		

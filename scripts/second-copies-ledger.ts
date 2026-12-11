@@ -506,7 +506,7 @@ export const LEDGER: Ledger = {
         "src/core/browser/homeBrowsers.ts": [stands("owns", OWN_POLICY, 3)],
         "src/core/dispatcher.ts": [stands("owns", SETTINGS_ROWS, 2)],
         "src/core/integrations/homeIntegrations.ts": [stands("owns", OWN_POLICY, 1)],
-        "src/core/services.ts": [stands("owns", OWN_POLICY, 3)],
+        "src/core/services.ts": [stands("owns", OWN_POLICY, 4)],
         "src/core/settingsChannels.ts": [merges("policy-shape", 2)],
         "src/core/sharing/homeSharing.ts": [stands("owns", OWN_POLICY, 1)],
         "src/core/usageReport/homeUsageReport.ts": [stands("owns", OWN_POLICY, 2)],

@@ -660,6 +660,7 @@ export async function createServices(
     home: hostEnv().HOME ?? homedir(),
     projects: () => repos.list().map((repo) => ({ id: repo.id, name: repo.name, path: repo.path })),
     now: ticker.now,
+    policy: () => policy.current(),
   });
   const homePersonalSet = homePersonalSetOver(settings, {
     now: ticker.now,
