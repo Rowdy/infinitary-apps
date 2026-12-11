@@ -222,7 +222,9 @@ abstract class TalkJourney : Journey() {
      * not by the title inside it, which an integration's ask does not draw and which scrolls away.
      */
     protected fun cardScroller(): UiObject2? =
-        device.findObjects(By.res(Pattern.compile("card-.+")).clazz("android.widget.ScrollView")).firstOrNull { inScreen(it.visibleBounds) && it.visibleBounds.width() > 0 }
+        // The pager shows the neighbouring cards' edges a few pixels wide; the shown card's scroller is the widest.
+        device.findObjects(By.res(Pattern.compile("card-.+")).clazz("android.widget.ScrollView"))
+            .filter { inScreen(it.visibleBounds) && it.visibleBounds.width() > 0 }.maxByOrNull { it.visibleBounds.width() }
 
     /**
      * Brings something on the shown card into view, scrolling the card's scroller from its top down a step at a time, as a
