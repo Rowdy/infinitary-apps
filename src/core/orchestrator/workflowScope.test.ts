@@ -176,6 +176,30 @@ describe("naming a push GitHub will refuse for the workflow scope", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it("says nothing where the version only deletes workflow files", async () => {
+    const { dir, git, commit } = project();
+    git("checkout", "--quiet", "-b", "fm/task-ab12cd34");
+    commit({ ".github/workflows/ci.yml": "name: check\non: push\n" }, "ci: wire the check");
+    const base = git("rev-parse", "HEAD");
+    rmSync(join(dir, ".github", "workflows", "ci.yml"));
+    git("add", "--", ".github/workflows/ci.yml");
+    git("commit", "--quiet", "-m", "ci: retire the check");
+    const head = git("rev-parse", "HEAD");
+    expect(
+      await workflowScopeRefusal({
+        kind: "github",
+        host: "github.com",
+        place: "GitHub",
+        head,
+        base,
+        pushed: undefined,
+        dirs: [dir],
+        signInScopes: () => NO_WORKFLOW,
+      }),
+    ).toBeUndefined();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it("says nothing where the versions cannot be read or the host is not GitHub", async () => {
     const { dir, git, commit } = project();
     git("checkout", "--quiet", "-b", "fm/task-ab12cd34");

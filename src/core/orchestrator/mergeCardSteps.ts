@@ -354,7 +354,7 @@ export class MergeCardSteps {
         // way out before repeating that nothing is pushed (BUA-41's night).
         const taskRecord = options.tasks.get(taskId);
         const refusal = taskRecord
-          ? await this.context.workflowScopeRefusal(taskRecord, forge, head, pushed)
+          ? await this.context.workflowScopeRefusal(taskRecord, forge, head, pushed, branch)
           : undefined;
         if (refusal) return stop("push", `${branch}: ${refusal}`, "captain");
         return stop(

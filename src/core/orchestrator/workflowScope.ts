@@ -48,9 +48,14 @@ async function touchedWorkflowFiles(
   for (const dir of dirs) {
     if (!dir) continue;
     for (const from of ranges) {
-      const diff = await git(dir, ["diff", "--name-only", `${from}...${head}`]).catch(
-        () => undefined,
-      );
+      // --diff-filter=d: GitHub's rule covers creating or updating a workflow
+      // file; a deleted one needs no workflow scope, so deletions say nothing.
+      const diff = await git(dir, [
+        "diff",
+        "--name-only",
+        "--diff-filter=d",
+        `${from}...${head}`,
+      ]).catch(() => undefined);
       if (diff === undefined) continue;
       // The diff read: its answer is the answer, and other ranges say no more.
       return workflowFilesOfDiff(diff);
