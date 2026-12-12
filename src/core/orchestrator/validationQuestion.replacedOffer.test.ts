@@ -1,14 +1,16 @@
 import type { Card, CardObservation } from "@shared/cards";
 import type { LiveValidation, ValidationPermission } from "@shared/liveValidation";
 import { describe, expect, it } from "vitest";
+import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import type { EmittedCardInput } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
-import { recordValidation } from "../tasks/liveValidation";
+import { decideValidation, recordValidation } from "../tasks/liveValidation";
 import type { TaskService } from "../tasks/taskService";
 import { cardConsents } from "./automaticChoice";
 import { CardEvidence } from "./cardEvidence";
 import {
   firstmateGapQuestion,
+  refuseValidationBinding,
   retiredQuestionOffer,
   shownValidationRows,
   stackAsks,
@@ -403,3 +405,158 @@ function offerSighting(
     },
   } as unknown as CardObservation;
 }
+
+describe("a card standing with its shown question", () => {
+  const card = { actions: [{ id: "accept" }], body: "<p>Asked about the current facts.</p>" };
+  const gapAsk = (): ValidationPermission => ({
+    request: {
+      kind: "gap",
+      id: "gap-new",
+      head: HEAD,
+      scenario: scenario.id,
+      planned: true,
+      missingCapability: "A forge sign-in this computer cannot reach",
+      reason: "The comment cannot be posted from here.",
+      alternatives: [{ attempted: "A hermetic stand-in", result: "It cannot post." }],
+      remedies: ["Post it from a signed-in computer."],
+    },
+    scenario,
+    state: "requested",
+    at: 5,
+  });
+  const shown = { id: "ask", asks: () => true, owns: () => false };
+  /** The lifecycle fixture's cleared version, with the effect asked on card `ask`. */
+  const effectState = (cleared: boolean, askedHead = HEAD): LiveValidation => {
+    const state = noSurfaceProof(askedHead);
+    return {
+      ...state,
+      scenarios: [scenario],
+      reviews: state.reviews.map((entry) => ({
+        ...entry,
+        effects: cleared ? ["post-release-comment"] : [],
+      })),
+      permissions: [
+        {
+          request: {
+            kind: "effect",
+            id: "post-release-comment",
+            head: askedHead,
+            scenario: scenario.id,
+            action: "Post one comment on the change's pull request.",
+            destination: "The change's pull request on the forge.",
+            audience: "Everyone watching the pull request.",
+            visibility: "others",
+            persistent: true,
+            purpose: "Tell the people watching what shipped.",
+            lastingEffects: "One public comment that cannot be unwritten.",
+            cleanup: "None: the comment stays where it was posted.",
+            access: "The project's forge with the person's sign-in.",
+            preChange: false,
+            prerequisitePublication: false,
+          },
+          scenario,
+          state: "requested",
+          at: 4,
+          decision: { card: "ask", offer: "offer-1", action: "accept" },
+        },
+      ],
+    };
+  };
+
+  it("stands with a clearable effect, and frees the card once the click could land nothing", () => {
+    // The guard's liveness is the binder's acceptance: while the shown
+    // effect's yes would land, its card holds one question.
+    expect(() =>
+      refuseValidationBinding(card, { request: "gap-new", action: "accept" }, [gapAsk()], shown, {
+        state: effectState(true),
+        head: HEAD,
+      }),
+    ).toThrow("still asks post-release-comment");
+    // The review no longer clears the effect: `decideValidation` would
+    // refuse its click, so this ask answers nothing and a cleared
+    // replacement stands in its place.
+    expect(() =>
+      refuseValidationBinding(card, { request: "gap-new", action: "accept" }, [gapAsk()], shown, {
+        state: effectState(false),
+        head: HEAD,
+      }),
+    ).not.toThrow();
+    // The version it was asked at is gone: the same.
+    expect(() =>
+      refuseValidationBinding(card, { request: "gap-new", action: "accept" }, [gapAsk()], shown, {
+        state: effectState(true, "b".repeat(40)),
+        head: HEAD,
+      }),
+    ).not.toThrow();
+    // Its scenario moved: the click would be refused as stale, so it is
+    // replaced, not kept.
+    const moved = effectState(true);
+    moved.scenarios = [{ ...scenario, action: "Post two comments on the change's pull request." }];
+    expect(() =>
+      refuseValidationBinding(card, { request: "gap-new", action: "accept" }, [gapAsk()], shown, {
+        state: moved,
+        head: HEAD,
+      }),
+    ).not.toThrow();
+  });
+
+  it("refuses to point a stable card at another task while the first task's gap still stands", () => {
+    // Request ids are task-local, so task B's same-id gap is not the
+    // question this card shows: binding it here and answering would close
+    // task A's standing ask unheard.
+    const asked = plannedGapState();
+    const stateA: LiveValidation = {
+      ...asked,
+      permissions: asked.permissions.map((permission) => ({
+        ...permission,
+        decision: { card: "card-fm-gaps", action: "accept", offer: "offer-1" },
+      })),
+    };
+    const records = { "task-a": stateA, "task-b": plannedGapState() };
+    const tasks = {
+      get: (id: string) =>
+        records[id as keyof typeof records]
+          ? {
+              status: "active",
+              deviceId: null,
+              delivery: {
+                liveValidation: records[id as keyof typeof records],
+                validationHead: HEAD,
+              },
+            }
+          : undefined,
+      delivery: { recordLiveValidation: () => {} },
+    } as unknown as Pick<TaskService, "get" | "delivery">;
+    const emit = (taskId: string) =>
+      firstmateGapQuestion(
+        tasks,
+        {
+          id: "gaps",
+          taskId,
+          body: "<p>One check could not run here.</p>",
+          actions: [{ id: "accept", label: "Accept", default: true }],
+          validationDecision: { request: "gap-check", action: "accept" },
+        } as unknown as EmittedCardInput,
+        1,
+        (cardId, action, offer) =>
+          cardId === "card-fm-gaps" && action === "accept" && offer === "offer-1",
+        // The card's owning task, read as the first mate's emitter reads it.
+        (cardId) => (cardId === "card-fm-gaps" ? "task-a" : undefined),
+      );
+    expect(() => emit("task-b")).toThrow("on the task it belongs to now");
+    // The same card may still re-ask its own task's standing gap.
+    expect(() => emit("task-a")).not.toThrow();
+    // Answered, the gap no longer asks, and the re-point is taken as a
+    // fresh stamped offer of the other task's question.
+    const answered = decideValidation(stateA, {
+      card: "card-fm-gaps",
+      offer: "offer-1",
+      action: "accept",
+      label: "Accept",
+      at: 2,
+      head: HEAD,
+    });
+    records["task-a"] = answered;
+    expect(emit("task-b")?.body).toContain('data-inf-validation="task:task-b gap-check"');
+  });
+});

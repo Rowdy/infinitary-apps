@@ -6,7 +6,9 @@ import {
   settleEffectOf,
 } from "@shared/cards";
 import {
+  changedShownCheck,
   type LiveValidation,
+  sameScenario,
   standingGap,
   VALIDATION_GAPS_FIELD,
   type ValidationPermission,
@@ -14,7 +16,10 @@ import {
 import { resolveFirstmateCardId } from "../pi/cardTool";
 import type { EmittedCardInput } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
-import { recordValidation as checkValidationTransition } from "../tasks/liveValidation";
+import {
+  recordValidation as checkValidationTransition,
+  validationEffectClearance,
+} from "../tasks/liveValidation";
 import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 
@@ -104,6 +109,36 @@ export function retiredQuestionOffer(observations: readonly CardObservation[]): 
   return question.id;
 }
 
+/**
+ * Whether the click door would still take a yes on this offer's ask: the
+ * same refusals `decideValidation` makes before recording one, so an ask
+ * the click could never land - a moved effect version, a scenario that
+ * moved, a review that no longer clears its effect, a gap that no longer
+ * stands - reads as replaced here too, and a replacement of it is not a
+ * second live question. Nothing is approved here.
+ */
+function askStillAnswerable(
+  state: LiveValidation,
+  held: ValidationPermission,
+  head: string,
+): boolean {
+  const scenario = state.scenarios.find((item) => item.id === held.request.scenario);
+  if (!scenario) return false;
+  if (
+    held.request.kind === "check"
+      ? changedShownCheck(held.scenario, scenario).length > 0
+      : !sameScenario(held.scenario, scenario)
+  )
+    return false;
+  if (held.request.kind === "gap") return standingGap(state, held);
+  if (held.request.kind === "effect")
+    return (
+      held.request.head === head &&
+      (held.request.preChange || !!validationEffectClearance(state, head, held.request))
+    );
+  return true;
+}
+
 /** The task's recorded requests a binding names, in its order; refused when one is not on that task. */
 export function validationPermissionsOf(
   task: Pick<TaskRecord, "delivery"> | undefined,
@@ -131,6 +166,13 @@ export function refuseValidationBinding(
   shown: ShownQuestion,
   /** The task's whole validation record and the version the emit is asked at. */
   task: { state: LiveValidation | undefined; head: string },
+  /**
+   * The record of the task the shown card belongs to now, when this emit
+   * points the card at another task: request ids are task-local, so the
+   * old task's standing ask is a different question, and answering the new
+   * one on this card would close it unheard.
+   */
+  previous?: { state: LiveValidation; head: string },
 ): void {
   if (
     card.actions.some((action) => {
@@ -168,27 +210,32 @@ export function refuseValidationBinding(
   }
   // One live question per card (the captain's scope): a card whose shown
   // or saved offer still asks stands with that question. A revision may
-  // re-ask the same requests or replace asks that answer nothing any more
-  // - an effect whose version moved, a gap that no longer stands - but a
-  // distinct question the shown question can still answer goes on a card
-  // of its own, where answering the question on show cannot close it
-  // unheard.
-  if (shown.id && task.state) {
-    for (const held of task.state.permissions) {
-      if (
-        held.state !== "requested" ||
-        held.decision?.card !== shown.id ||
-        !shown.asks(shown.id, held.decision.action, held.decision.offer) ||
-        requests.includes(held.request.id)
-      )
-        continue;
-      const replaced =
-        (held.request.kind === "effect" && held.request.head !== task.head) ||
-        (held.request.kind === "gap" && !standingGap(task.state, held));
-      if (!replaced)
-        throw new Error(
-          `Card refused: this card still asks ${held.request.id}, which the captain can still answer, so a different question goes on a card of its own.`,
-        );
+  // re-ask the same requests on the same task or replace asks that answer
+  // nothing any more, but a distinct question - including another task's
+  // same-id request, since request ids are task-local - goes on a card of
+  // its own, where answering the question on show cannot close it unheard.
+  // Each offer is judged against its own task's record: a first-mate card
+  // carries one task's asks and is pointed elsewhere by a later emit.
+  const records: { state: LiveValidation; head: string; sameTask: boolean }[] = [];
+  if (task.state) records.push({ state: task.state, head: task.head, sameTask: true });
+  if (previous) records.push({ state: previous.state, head: previous.head, sameTask: false });
+  if (shown.id) {
+    for (const record of records) {
+      for (const held of record.state.permissions) {
+        if (
+          held.state !== "requested" ||
+          held.decision?.card !== shown.id ||
+          !shown.asks(shown.id, held.decision.action, held.decision.offer) ||
+          (record.sameTask && requests.includes(held.request.id))
+        )
+          continue;
+        if (askStillAnswerable(record.state, held, record.head))
+          throw new Error(
+            record.sameTask
+              ? `Card refused: this card still asks ${held.request.id}, which the captain can still answer, so a different question goes on a card of its own.`
+              : `Card refused: this card still asks ${held.request.id} on the task it belongs to now, which the captain can still answer, so it cannot be pointed at another task's question. Let the captain answer it there, or close this card.`,
+          );
+      }
     }
   }
   if (requests.length <= 1) return;
@@ -310,6 +357,8 @@ export function firstmateGapQuestion(
   card: EmittedCardInput,
   now: number,
   asks: ShownQuestion["asks"],
+  /** Which task the card this emit revises belongs to now, read off the card itself. */
+  shownTaskOf?: (cardId: string) => string | undefined,
 ): { body: string; record: (cardId: string, offer: Card | undefined) => void } | undefined {
   const binding = card.validationDecision;
   if (!binding) return undefined;
@@ -343,6 +392,21 @@ export function firstmateGapQuestion(
         state: task.delivery?.liveValidation,
         head,
       },
+      // A stable card re-pointed at another task leaves its earlier task's
+      // asks on it: read those against the record of the task that carries
+      // the card now, never only the incoming one's.
+      (() => {
+        if (!cardId) return undefined;
+        const ownerId = shownTaskOf?.(cardId);
+        if (!ownerId || ownerId === taskId) return undefined;
+        const owner = tasks.get(ownerId);
+        return owner?.delivery?.liveValidation
+          ? {
+              state: owner.delivery.liveValidation,
+              head: owner.delivery.validationHead ?? "",
+            }
+          : undefined;
+      })(),
     );
     head ||= permissions[0]?.request.head ?? "";
     // Refused here, before the card goes up, as the builder's card is.

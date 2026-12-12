@@ -969,6 +969,9 @@ export class CrewSupervisor {
       input,
       this.now(),
       stackAsks(this.cards),
+      // The card's owning task before this write: a re-pointed card's held
+      // asks are judged against their own task, where they still stand.
+      (id) => this.cards.shown(id)?.taskId ?? this.cards.get(id)?.taskId,
     );
     const id = this.cards.addFirstmateCard(
       gapQuestion ? { ...input, body: gapQuestion.body } : input,
