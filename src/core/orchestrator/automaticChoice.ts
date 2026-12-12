@@ -39,17 +39,26 @@ export type AutomaticChoiceFacts = {
 export function cardConsents(
   delivery: TaskRecord["delivery"] | undefined,
   card: Pick<Card, "id" | "offerId">,
+  /**
+   * The same card's other offer while one waits unshown: the saved revision
+   * behind a read of the stage's card, or the shown offer behind a read of
+   * the record's. Either one's ask holds the card for the captain's click.
+   */
+  other?: Pick<Card, "offerId">,
 ): Pick<AutomaticChoiceFacts, "allowance" | "validationDecision"> {
   return {
     allowance: Boolean(delivery?.allowanceOffers?.some((offer) => offer.card === card.id)),
-    // The consent is what the shown offer asks: an ask left on an offer the
-    // card has replaced is answered nowhere, so it holds no card back.
+    // The consent is an ask bound to either offer: a re-ask saved behind
+    // the shown offer holds the card just as the shown one does, while an
+    // ask left on an offer both have replaced answers nowhere and holds no
+    // card back.
     validationDecision: Boolean(
       delivery?.liveValidation?.permissions.some(
         (permission) =>
           permission.state === "requested" &&
           permission.decision?.card === card.id &&
-          permission.decision.offer === card.offerId,
+          (permission.decision.offer === card.offerId ||
+            (other !== undefined && permission.decision.offer === other.offerId)),
       ),
     ),
   };

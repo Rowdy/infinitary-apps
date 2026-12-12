@@ -32,6 +32,7 @@ import { waitingCardWords } from "./idleWakes";
 import type { PutOffs } from "./putOffs";
 import { revisionLineWords } from "./revisionLine";
 import { emittedSettleFacts, settleFactsTargetOf } from "./settleCardFacts";
+import { retiredQuestionOffer } from "./validationQuestion";
 
 /**
  * A card an agent emits (docs/card-threads.md): the first mate's through its
@@ -654,31 +655,27 @@ export class CardEmits {
    * left as a note while its crewmate asks again, and the app tells that
    * crewmate to revise the same card. The captain closing that note is not
    * their read of a finished answer, so the renewed question may come back
-   * under its id. It is that note when the dismissed card keeps, at the end
-   * of its body, the offer an expired unanswered binding on this card was
-   * bound to (`TaskDeliveries.expireValidationDecision`).
+   * under its id. It is that note when the card's own offer history shows
+   * the host retiring an expired unanswered binding on it, the note the last
+   * offer and the question the one before
+   * (`TaskDeliveries.expireValidationDecision`).
    */
   private renewingValidationQuestion(past: PastCard): boolean {
     if (!past.taskId) return false;
     const permissions = this.host.tasks.get(past.taskId)?.delivery?.liveValidation?.permissions;
-    // The note the captain dismissed is the one ask the card last showed, and
-    // that is the one whose expiry lets the same id ask again. Neither the
-    // order requests were created in nor which binding wrote last says it - a
-    // later request can be recorded before an earlier one is shown - so match
-    // the ask to the note the host retired: a binding that expired
-    // unanswered on this card and whose offer body the note keeps whole.
+    // The note the captain dismissed renews only the ask the host retired on
+    // that card, and neither the order requests were created in nor which
+    // binding wrote last says it - a later request can be recorded before an
+    // earlier one is shown. The card's own offer history says it: a host
+    // retirement note following a question's offer, read structurally so a
+    // note whose pictures the closing row measured still renews.
     const expired = (permissions ?? []).filter(
       (item) =>
         item.state === "expired" && item.answer === undefined && item.decision?.card === past.id,
     );
-    // The retired question's body is kept whole at the end of the note, so
-    // the ask whose offer body the note ends with is the one it hosted.
-    return expired.some((item) => {
-      const offer = item.decision
-        ? this.host.cardStore.offer(past.id, item.decision.offer)
-        : undefined;
-      return !!offer && offer.payload.body !== "" && past.body.endsWith(offer.payload.body);
-    });
+    if (expired.length === 0) return false;
+    const retired = retiredQuestionOffer(this.host.cardStore.observations(past.id));
+    return retired !== undefined && expired.some((item) => item.decision?.offer === retired);
   }
 
   /**

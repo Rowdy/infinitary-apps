@@ -1,11 +1,18 @@
-import type { Card } from "@shared/cards";
+import type { Card, CardObservation } from "@shared/cards";
 import type { LiveValidation, ValidationPermission } from "@shared/liveValidation";
 import { describe, expect, it } from "vitest";
 import type { EmittedCardInput } from "../session/tools";
+import type { TaskRecord } from "../storage/taskRecords";
 import { recordValidation } from "../tasks/liveValidation";
 import type { TaskService } from "../tasks/taskService";
+import { cardConsents } from "./automaticChoice";
 import { CardEvidence } from "./cardEvidence";
-import { firstmateGapQuestion, stackAsks, validationRequestStrip } from "./validationQuestion";
+import {
+  firstmateGapQuestion,
+  retiredQuestionOffer,
+  stackAsks,
+  validationRequestStrip,
+} from "./validationQuestion";
 import { retireCheckQuestions } from "./validationQuestionRetire";
 
 /**
@@ -211,4 +218,104 @@ function fakeTasks(taskId: string, state: LiveValidation): Pick<TaskService, "ge
     get: (id: string) => (id === taskId ? record : undefined),
     delivery: { recordLiveValidation: () => {} },
   } as unknown as Pick<TaskService, "get" | "delivery">;
+}
+
+describe("a card between its shown and saved offers", () => {
+  const asking = (offer: string): ValidationPermission => ({
+    ...askedCheck("claude-ask"),
+    decision: { card: "ask", offer, action: "accept" },
+  });
+  const delivery = (permission: ValidationPermission) =>
+    ({
+      liveValidation: { permissions: [permission] },
+    }) as unknown as TaskRecord["delivery"];
+
+  it("holds consent for the captain's click while either offer asks", () => {
+    expect(
+      cardConsents(delivery(asking("offer-v2")), { id: "ask", offerId: "offer-v2" })
+        .validationDecision,
+    ).toBe(true);
+    // A re-ask saved behind the shown question holds the card the captain
+    // sees, so no reply settles the consent that offer visibly asks.
+    expect(
+      cardConsents(
+        delivery(asking("offer-v1")),
+        { id: "ask", offerId: "offer-v2" },
+        { offerId: "offer-v1" },
+      ).validationDecision,
+    ).toBe(true);
+    // An ask left on an offer both have replaced answers nowhere.
+    expect(
+      cardConsents(
+        delivery(asking("offer-v1")),
+        { id: "ask", offerId: "offer-v2" },
+        { offerId: "offer-v3" },
+      ).validationDecision,
+    ).toBe(false);
+  });
+
+  it("reads its host retirement from the offer history, measured pictures or not", () => {
+    // The retirement note is the card's last offer, stored by the host with
+    // the question's buttons taken off; a dismissed note renews the question
+    // it followed. The closing row measures a note's pictures, so shown
+    // words are no key to what the host retired - only these facts are.
+    expect(
+      retiredQuestionOffer([
+        offerSighting("offer-a", "emitted", true),
+        offerSighting("offer-note", "put", false),
+      ]),
+    ).toBe("offer-a");
+    // A note card asked nothing: no question stands before its first offer.
+    expect(retiredQuestionOffer([offerSighting("offer-note", "put", false)])).toBeUndefined();
+    // The author's own quiet note is no retirement, and a card dismissed
+    // after a later revision is no dismissed retirement note either.
+    expect(
+      retiredQuestionOffer([
+        offerSighting("offer-a", "emitted", true),
+        offerSighting("offer-note", "emitted", false),
+      ]),
+    ).toBeUndefined();
+    expect(
+      retiredQuestionOffer([
+        offerSighting("offer-a", "emitted", true),
+        offerSighting("offer-note", "put", false),
+        offerSighting("offer-again", "emitted", true),
+      ]),
+    ).toBeUndefined();
+  });
+});
+
+function offerSighting(
+  id: string,
+  basis: "emitted" | "put",
+  withButtons: boolean,
+): CardObservation {
+  return {
+    seq: 1,
+    id,
+    kind: "offer",
+    cardId: "ask",
+    lifecycleId: "life-1",
+    taskId: "task-1",
+    schemaVersion: 1,
+    captureVersion: 1,
+    recordedAt: 1,
+    actor: "host",
+    source: "host",
+    offerId: id,
+    interactionId: null,
+    messageId: null,
+    build: null,
+    payload: {
+      basis,
+      fingerprint: "0".repeat(64),
+      author: "crewmate",
+      title: "Run one turn on Claude.",
+      meta: "Run one turn on Claude.",
+      body: withButtons
+        ? "<p>Run one turn on Claude.</p>"
+        : `<p>This question changed, so I accepted no answer.</p><p><img src="proof.png" alt="the run" width="2560" height="1600"></p>`,
+      actions: withButtons ? [{ id: "accept", label: "Accept" }] : [],
+    },
+  } as unknown as CardObservation;
 }

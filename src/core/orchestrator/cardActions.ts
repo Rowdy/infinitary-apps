@@ -743,9 +743,9 @@ export class CardActions {
             approve?.();
           }
         : approve;
-    // A validation question is what the shown offer asks: a binding left on
-    // an offer the card has replaced answers nothing, so it neither makes a
-    // plain decision card strict nor blocks its click.
+    // A validation question is what the card asks on the offer a click can
+    // answer: the shown one. A binding left on an offer the card has
+    // replaced answers nothing and never makes a plain decision card strict.
     const validationDecision = associated?.delivery?.liveValidation?.permissions.some(
       (item) =>
         item.state === "requested" &&
@@ -756,17 +756,26 @@ export class CardActions {
     // The offer the captain clicked from: what the stage showed them, which
     // a newer saved write may already have replaced.
     const clickedOffer = gesture?.success ? gesture.data.offerId : undefined;
-    // A click mounted on an offer that asked a validation question on this
-    // card is a validation click even after that ask no longer stands: the
-    // record's card may already hold a newer question the captain has not
-    // seen, and resolving it as an ordinary choice would close that ask.
+    // A card that asks a validation question on any offer in play - the one
+    // it shows, the saved revision waiting behind it, or the older offer a
+    // stale click still names - answers nothing from a click that misses the
+    // live ask. A re-ask moves its binding to the saved revision while the
+    // stage keeps showing the question, and resolving the card by id then
+    // would close the newer question unheard; an expired ask holds its place
+    // for the same reason. Show the newest offer and refuse the click.
+    const askedOn = (offer: string | undefined) =>
+      offer !== undefined &&
+      Boolean(
+        associated?.delivery?.liveValidation?.permissions.some(
+          (item) => item.decision?.card === card.id && item.decision.offer === offer,
+        ),
+      );
     if (
       !validationDecision &&
       source === "chrome" &&
-      clickedOffer !== undefined &&
-      associated?.delivery?.liveValidation?.permissions.some(
-        (item) => item.decision?.card === card.id && item.decision.offer === clickedOffer,
-      )
+      (askedOn(card.offerId) ||
+        askedOn(this.core.cards.get(card.id)?.offerId) ||
+        askedOn(clickedOffer))
     ) {
       this.core.cards.showOpenCard(card.id);
       throw new CardChoiceUnavailableError("action-changed");

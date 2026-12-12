@@ -194,8 +194,14 @@ export class CardService {
       task: (id) => host.tasks.get(id),
       runOf: (taskId) => host.tasks.capture.automationRunKept(taskId),
       validationCard: (task, card) =>
+        // An ask on the shown or the saved offer makes the card a question:
+        // while a plain revision waits unshown behind a shown ask, the row
+        // alone would hide that the captain still has a question to answer.
         task.delivery?.liveValidation?.permissions.some(
-          (item) => item.decision?.card === card.id && item.decision.offer === card.offerId,
+          (item) =>
+            item.decision?.card === card.id &&
+            (item.decision.offer === card.offerId ||
+              item.decision.offer === this.shown(card.id)?.offerId),
         ) ?? false,
       put: (card, options) => this.put(card, options),
       takeDown: (id, reason) => this.takeDown(id, reason),

@@ -1,4 +1,10 @@
-import { type Card, mergeEffectOf, requestWriteEffectOf, settleEffectOf } from "@shared/cards";
+import {
+  type Card,
+  type CardObservation,
+  mergeEffectOf,
+  requestWriteEffectOf,
+  settleEffectOf,
+} from "@shared/cards";
 import {
   standingGap,
   VALIDATION_GAPS_FIELD,
@@ -50,6 +56,29 @@ export function stackAsks(cards: {
 
 export function validationRequestsOf(binding: { request: string; gaps?: string[] }): string[] {
   return [binding.request, ...(binding.gaps ?? [])];
+}
+
+/**
+ * The offer a host retirement note replaced on a now-closed card's own
+ * history: the note - the card's last offer - is what the captain dismissed,
+ * and a retirement is the host storing it (`basis: "put"`) with the buttons
+ * of the question it just preceded taken off. Only these structural facts
+ * decide it: the closing row's body grows measured picture sizes that the
+ * stored offers never carry (`CardStore.past`), so a note's shown words are
+ * no key to what it retired (`renewingValidationQuestion`).
+ */
+export function retiredQuestionOffer(observations: readonly CardObservation[]): string | undefined {
+  const last = observations.at(-1);
+  if (!last) return undefined;
+  const offers = observations.flatMap((entry) =>
+    entry.kind === "offer" && entry.lifecycleId === last.lifecycleId ? [entry] : [],
+  );
+  const note = offers.at(-1);
+  const question = offers.at(-2);
+  if (!note || !question) return undefined;
+  if (note.payload.basis !== "put" || note.payload.actions.length > 0) return undefined;
+  if (question.payload.actions.length === 0) return undefined;
+  return question.id;
 }
 
 /** The task's recorded requests a binding names, in its order; refused when one is not on that task. */
