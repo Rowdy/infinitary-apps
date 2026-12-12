@@ -656,13 +656,11 @@ export class CardEmits {
    * crewmate to revise the same card. The captain closing that note is not
    * their read of a finished answer, so the renewed question may come back
    * under its id. It is that note when the card's own offer history shows
-   * the host retiring an expired unanswered binding on it, the note the last
-   * offer and the question the one before
+   * the host retiring an expired unanswered binding on it: the note the
+   * captain's closing interaction named, following the question's own offer
    * (`TaskDeliveries.expireValidationDecision`).
    */
   private renewingValidationQuestion(past: PastCard): boolean {
-    if (!past.taskId) return false;
-    const permissions = this.host.tasks.get(past.taskId)?.delivery?.liveValidation?.permissions;
     // The note the captain dismissed renews only the ask the host retired on
     // that card, and neither the order requests were created in nor which
     // binding wrote last says it - a later request can be recorded before an
@@ -671,13 +669,27 @@ export class CardEmits {
     // closing interaction named: a host retirement note following a
     // question's offer, read structurally so a note whose pictures the
     // closing row measured still renews.
-    const expired = (permissions ?? []).filter(
-      (item) =>
-        item.state === "expired" && item.answer === undefined && item.decision?.card === past.id,
-    );
-    if (expired.length === 0) return false;
-    const retired = retiredQuestionOffer(this.host.cardStore.observations(past.id));
-    return retired !== undefined && expired.some((item) => item.decision?.offer === retired);
+    const observations = this.host.cardStore.observations(past.id);
+    const retired = retiredQuestionOffer(observations);
+    if (retired === undefined) return false;
+    // The binding is read on the task the retired offer recorded for itself:
+    // a first mate's revision can re-point the card at another task while
+    // the note is what the captain sees, and the old task's expired ask
+    // lives where it was asked, not on the moved card's own row.
+    const owner = observations.find(
+      (entry) => entry.kind === "offer" && entry.id === retired,
+    )?.taskId;
+    if (!owner) return false;
+    const expired =
+      this.host.tasks
+        .get(owner)
+        ?.delivery?.liveValidation?.permissions.filter(
+          (item) =>
+            item.state === "expired" &&
+            item.answer === undefined &&
+            item.decision?.card === past.id,
+        ) ?? [];
+    return expired.some((item) => item.decision?.offer === retired);
   }
 
   /**

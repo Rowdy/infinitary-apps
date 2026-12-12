@@ -59,14 +59,21 @@ export function validationRequestsOf(binding: { request: string; gaps?: string[]
 }
 
 /**
- * The request rows the shown offer carries (`validationRequestStrip`'s
- * stamp): what a checklist showed the captain, whatever bindings a newer
- * revision has since moved away from that offer.
+ * The request rows the shown offer carries: the checkbox rows the host drew
+ * for a checklist (`validationRequestStrip`), which author markup cannot
+ * carry - a card body naming the gaps field is refused at the bind - so
+ * these rows are a host fact even on an offer saved before decisions
+ * recorded them. Undefined for an offer that showed no checklist.
  */
 export function shownValidationRows(body: string): string[] | undefined {
-  const stamped = /data-inf-validation="task:\S+ ([^"]*)"/.exec(body);
-  const ids = stamped?.[1]?.trim().split(/\s+/).filter(Boolean);
-  return ids?.length ? ids : undefined;
+  const rows: string[] = [];
+  // i18n-exempt: a pattern read by the regex engine, never shown to anyone
+  for (const row of body.matchAll(
+    new RegExp(`name="${VALIDATION_GAPS_FIELD}" value="([^"]+)"`, "g"),
+  ))
+    rows.push(row[1]!);
+  const unique = [...new Set(rows)];
+  return unique.length ? unique : undefined;
 }
 
 /**
@@ -328,6 +335,7 @@ export function firstmateGapQuestion(
     body: `${card.body}${validationRequestStrip(permissions, label ?? binding.action, taskId)}`,
     record: (shownId, offer) => {
       if (!offer?.offerId) throw new Error("The validation decision has no kept offer.");
+      const asked = permissions.map((permission) => permission.request.id);
       for (const permission of permissions)
         tasks.delivery.recordLiveValidation(
           taskId,
@@ -342,6 +350,10 @@ export function firstmateGapQuestion(
             decision: {
               offer: offer.offerId,
               ...(offer.lifecycleId ? { lifecycle: offer.lifecycleId } : {}),
+              // The rows this offer asks with, as the builder's binder writes
+              // them: the checklist stays the offer's own, wherever its
+              // bindings move later.
+              rows: asked,
             },
           },
         );

@@ -160,7 +160,7 @@ export function recordValidation(
       stateRevision?: number;
       effects: string[];
     };
-    decision?: { offer: string; lifecycle?: string };
+    decision?: { offer: string; lifecycle?: string; rows?: string[] };
     /** Current directions, standing override and kept yeses for this task. */
     allowances?: readonly (ValidationAllowance & Pick<CaptainAllowance, "words">)[];
     /** The task's project and branch now, which a publication approval is tied to. */
@@ -639,13 +639,29 @@ function carryObservation(
 export class StaleValidationDecisionError extends Error {}
 
 /**
+ * The rows a shown offer was asked with: the host-recorded `rows` its own
+ * bindings carry (the binder wrote them when it bound the requests), else
+ * the rows the host drew on the shown body (`rows`, which is all an offer
+ * saved before rows were recorded carries), else the remaining bindings,
+ * which for an offer nothing has staged away from are exactly its rows.
+ */
+function shownRows(
+  asked: readonly ValidationPermission[],
+  drawn?: readonly string[],
+): readonly string[] {
+  const recorded = asked.find((permission) => permission.decision?.rows?.length)?.decision?.rows;
+  return recorded ?? (drawn?.length ? drawn : asked.map((permission) => permission.request.id));
+}
+
+/**
  * INF-4497 finding 3: whether a click is the approval of a checklist of
  * several gaps with none of its rows ticked. Such a click accepts nothing,
  * so the card refuses it rather than recording every gap declined. The
- * checklist is the rows the shown offer carried (`rows`, read off the shown
- * body), never how many bindings a newer revision left on this offer: a
- * revision that re-asks part of the checklist moves those bindings away, and
- * the row still shown stayed unticked.
+ * checklist is the rows the shown offer was asked with - the host-recorded
+ * `rows` on the offer's own bindings, else the rows the host drew on the
+ * shown body (`shownValidationRows`), never how many bindings a newer
+ * revision left on this offer: a revision that re-asks part of the checklist
+ * moves those bindings away, and the row still shown stayed unticked.
  */
 export function checklistApprovesNothing(
   state: LiveValidation,
@@ -654,7 +670,7 @@ export function checklistApprovesNothing(
     offer: string;
     action: string;
     ticked: readonly string[];
-    /** The request rows the shown offer carried, in its own words. */
+    /** The rows the shown offer carried, read off its host-drawn checklist. */
     rows?: readonly string[];
   },
 ): boolean {
@@ -664,7 +680,7 @@ export function checklistApprovesNothing(
       permission.decision?.card === input.card &&
       permission.decision.offer === input.offer,
   );
-  const shown = input.rows ?? asked.map((permission) => permission.request.id);
+  const shown = shownRows(asked, input.rows);
   return (
     shown.length > 1 &&
     asked.some((permission) => permission.decision?.action === input.action) &&
@@ -684,7 +700,7 @@ export function decideValidation(
     head: string;
     /** INF-1824: the rows ticked on a checklist of several gaps; the rest stay held. */
     ticked?: readonly string[];
-    /** The request rows the shown offer carried, read off its shown body. */
+    /** The rows the shown offer carried, read off its host-drawn checklist. */
     rows?: readonly string[];
   },
 ): LiveValidation {
@@ -695,9 +711,9 @@ export function decideValidation(
       permission.decision?.card === input.card &&
       permission.decision.offer === input.offer,
   );
-  // The checklist is what the shown offer asked, which a newer revision's
-  // bindings may have trimmed without the shown card changing.
-  const checklist = (input.rows ?? asked.map((permission) => permission.request.id)).length > 1;
+  // The checklist is what the shown offer was asked with, which a newer
+  // revision's bindings may have trimmed without the shown card changing.
+  const checklist = shownRows(asked, input.rows).length > 1;
   for (const permission of asked) {
     const accepting =
       permission.decision?.action === input.action &&

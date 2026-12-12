@@ -49,7 +49,6 @@ import type { CaptainInputPlace } from "../devices/captainPlaces";
 import type { IntegrationAskTaken } from "../integrations";
 import { type MessageFile, withKeptFiles, withPastedFiles } from "../overflow";
 import { SECRETS_FROM_A_VIEW } from "../secrets/fromAWindow";
-import type { TaskRecord } from "../storage/taskRecords";
 import { checklistApprovesNothing, StaleValidationDecisionError } from "../tasks/liveValidation";
 import { TaskService } from "../tasks/taskService";
 import { answerTaskChoice } from "./answerTaskResponse";
@@ -72,6 +71,7 @@ import {
   placedNotes,
   withoutCarried,
 } from "./cardSubmissionValue";
+import { recordStaleValidationRefusal, validationAskHoldsCard } from "./cardValidationClicks";
 import { CardWriteAsks, type TakenCard } from "./cardWriteAsks";
 import { recordMergeClick } from "./carefulRepair";
 import type { CrewCore } from "./crewCore";
@@ -777,21 +777,13 @@ export class CardActions {
     const savedDelivery = savedCard?.taskId
       ? this.core.options.tasks.get(savedCard.taskId)?.delivery
       : undefined;
-    const askedOn = (
-      offer: string | undefined,
-      deliveries: (TaskRecord["delivery"] | undefined)[],
-    ) =>
-      offer !== undefined &&
-      deliveries.some((delivery) =>
-        delivery?.liveValidation?.permissions.some(
-          (item) => item.decision?.card === card.id && item.decision.offer === offer,
-        ),
-      );
     if (
       !validationDecision &&
-      (askedOn(card.offerId, [shownDelivery, associated?.delivery]) ||
-        askedOn(savedCard?.offerId, [savedDelivery]) ||
-        askedOn(clickedOffer, [shownDelivery, savedDelivery, associated?.delivery]))
+      validationAskHoldsCard(
+        card.id,
+        { shown: card.offerId, saved: savedCard?.offerId, clicked: clickedOffer },
+        [shownDelivery, savedDelivery, associated?.delivery],
+      )
     ) {
       this.core.cards.showOpenCard(card.id);
       throw new CardChoiceUnavailableError("action-changed");
@@ -810,9 +802,9 @@ export class CardActions {
       }
       // INF-4497 finding 3: approving a checklist with no row ticked accepts
       // nothing, so it is refused and records no decision; the card stays.
-      // The rows are the ones this shown offer asked, read off its body - a
-      // newer revision may have moved part of the checklist's bindings away
-      // while this card stays what the captain sees.
+      // The checklist is the offer's own rows - what its bindings recorded
+      // when the host bound them, else the rows its shown checklist drew -
+      // never what a newer revision's re-ask left behind.
       if (
         associated?.delivery?.liveValidation &&
         card.offerId &&
@@ -1020,45 +1012,8 @@ export class CardActions {
         },
       );
     } catch (error) {
-      if (!(error instanceof StaleValidationDecisionError) || !card.taskId || !card.offerId)
-        throw error;
-      this.core.options.tasks.delivery.expireValidationDecision(
-        card.taskId,
-        card.id,
-        card.offerId,
-        error.message,
-      );
-      // The stale note replaces only the offer the click was made on: a
-      // newer question saved to this card meanwhile keeps its own stage and
-      // buttons, and a note of the old one would bury it unheard.
-      if (this.core.cards.get(card.id)?.offerId === card.offerId)
-        this.core.cards.put({
-          ...card,
-          actions: [],
-          title: "This validation question needs a new answer",
-          body: `<p>This question changed, so I accepted no answer.</p><p>The crewmate must ask about the current validation facts.</p>${card.body}`,
-        });
-      this.core.cards.showOpenCard(card.id);
-      // The app's own notice (INF-765): the captain's click was refused, so
-      // it is neither his answer nor the first mate's steer, and it reopens
-      // no cap either would.
-      void this.core.steer
-        .steerInternal(
-          card.taskId,
-          {
-            facts: {
-              kind: "validation-question-stale",
-              card: card.id,
-              reason: error.message,
-              ...(card.author === "firstmate" ? { firstmateCard: true as const } : {}),
-            },
-          },
-          { ...SUPERVISOR_STEER, cardId: card.id },
-        )
-        .catch((caught: unknown) => {
-          console.warn("[crew] stale validation notice not delivered:", caught);
-        });
-      throw new CardChoiceUnavailableError("action-changed");
+      if (!(error instanceof StaleValidationDecisionError)) throw error;
+      this.refuseStaleValidation(card, error);
     }
     // The yes waits on the crewmate's lane ahead of the choice, as the
     // whole list it now reads; a yes to a check joins that list (INF-4446).
@@ -1346,6 +1301,16 @@ export class CardActions {
       .liveWaiters(taskId)
       .filter((task) => task.delivery?.captainAction)
       .map((task) => ({ key: task.key || task.id, title: task.title }));
+  }
+
+  /**
+   * A click that came too late for its validation question: the door
+   * records the refusal on the offer the click was made on, and the window
+   * hears that the card changed (INF-765).
+   */
+  private refuseStaleValidation(card: Card, error: StaleValidationDecisionError): never {
+    recordStaleValidationRefusal(this.core, card, error);
+    throw new CardChoiceUnavailableError("action-changed");
   }
 
   private gapsDecidedNotice(taskId: string, cardId: string): void {

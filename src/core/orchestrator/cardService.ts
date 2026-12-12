@@ -194,16 +194,17 @@ export class CardService {
       task: (id) => host.tasks.get(id),
       runOf: (taskId) => host.tasks.capture.automationRunKept(taskId),
       validationCard: (task, card) => {
-        // An ask on the shown or the saved offer makes the card a question:
-        // the row already carries the shown offer, so the saved record is
-        // what sees a plain revision's ask that the click handler would
-        // refuse; while either asks, the row alone would hide that the
-        // captain still has a question to answer.
+        // An ask bound to the shown or the saved offer makes the card a
+        // question, in whatever state the ask reached: the row already
+        // carries the shown offer, so the saved record is what sees a plain
+        // revision's ask, and the click door refuses its offers' clicks even
+        // once expired - a row whose send it would refuse must not be drawn
+        // sendable. An ask left on an offer that has left both the stage and
+        // the saved record holds no row.
         const saved = this.cards.get(card.id);
         return (
           task.delivery?.liveValidation?.permissions.some(
             (item) =>
-              item.state === "requested" &&
               item.decision?.card === card.id &&
               (item.decision.offer === card.offerId || item.decision.offer === saved?.offerId),
           ) ?? false

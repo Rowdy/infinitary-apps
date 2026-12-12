@@ -10,6 +10,7 @@ import { CardEvidence } from "./cardEvidence";
 import {
   firstmateGapQuestion,
   retiredQuestionOffer,
+  shownValidationRows,
   stackAsks,
   validationRequestStrip,
 } from "./validationQuestion";
@@ -59,6 +60,21 @@ describe("a replaced card offer", () => {
     expect(first).not.toBe(second);
     const otherTask = validationRequestStrip([askedCheck("claude-first")], "Accept", "task-b");
     expect(otherTask).not.toBe(first);
+  });
+
+  it("reads a checklist's rows off the host's own drawing, author markup beside them or not", () => {
+    // The checklist stays tick-only on the rows the host drew as checkbox
+    // rows: an author stamp is no row source, even written first, so a
+    // crafted attribute cannot narrow a shown two-row approval to one.
+    const drawn = validationRequestStrip(
+      [askedCheck("gap-one"), askedCheck("gap-two")],
+      "Accept",
+      "task-a",
+    );
+    const crafted = `<p data-inf-validation="task:task-a gap-one">Note.</p>${drawn}`;
+    expect(shownValidationRows(crafted)).toEqual(["gap-one", "gap-two"]);
+    // A card that showed no checklist draws no rows.
+    expect(shownValidationRows("<p>Any other card.</p>")).toBeUndefined();
   });
 
   it("leaves no live ask on the card that shows its replacement, and keeps a staged one reserved", () => {

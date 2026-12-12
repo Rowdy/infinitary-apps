@@ -4,6 +4,7 @@ import type {
   ValidationScenario,
 } from "@shared/liveValidation";
 import { describe, expect, it } from "vitest";
+import { shownValidationRows, validationRequestStrip } from "../orchestrator/validationQuestion";
 import { checklistApprovesNothing, decideValidation, recordValidation } from "./liveValidation";
 
 /**
@@ -122,7 +123,8 @@ describe("a card revised after its version moves", () => {
   const ask = (state: LiveValidation, request: KeptValidationInput, at = head) =>
     recordValidation(state, request, { ...ctx, head: at });
   // The same card at one of its own offers: a revision shows a new offer, as
-  // the host's own binding does (`validationQuestion`'s record).
+  // the host's own binding does (`validationQuestion`'s record), and writes
+  // the rows the offer asks with onto every row's binding.
   function bind(
     state: LiveValidation,
     card: string,
@@ -135,7 +137,7 @@ describe("a card revised after its version moves", () => {
       bound = recordValidation(
         bound,
         { kind: "decision", request, card, action: "accept" },
-        { ...ctx, head: at, decision: { offer } },
+        { ...ctx, head: at, decision: { offer, rows: requests } },
       );
     return bound;
   }
@@ -269,16 +271,14 @@ describe("a card revised after its version moves", () => {
     // binder moves that row's binding to the saved offer while the shown
     // card still carries both checkboxes.
     const moved = bind(state, "checks", "checks-v2", ["gap-phone-close"]);
-    const shownRows = ["gap-phone-close", "gap-pad-close"];
-    // The row still bound to the shown offer was one of two, unticked: the
-    // click stays refused, and a direct decision answers it no approval.
+    // No rows are supplied here: the checklist is the rows the shown offer's
+    // own bindings recorded when the host bound them.
     expect(
       checklistApprovesNothing(moved, {
         card: "checks",
         offer: "checks-v1",
         action: "accept",
         ticked: [],
-        rows: shownRows,
       }),
     ).toBe(true);
     const clicked = decideValidation(moved, {
@@ -289,11 +289,49 @@ describe("a card revised after its version moves", () => {
       head,
       at: 9,
       ticked: [],
-      rows: shownRows,
     });
     expect(clicked.permissions.map((item) => [item.request.id, item.state])).toEqual([
       ["gap-phone-close", "requested"],
       ["gap-pad-close", "declined"],
     ]);
+  });
+
+  it("keeps a checklist saved before rows were recorded tick-only by the rows its body draws", () => {
+    const devices = [
+      { ...scenario, id: "phone-close", action: "Close the card from the phone app." },
+      { ...scenario, id: "pad-close", action: "Close the card from the iPad app." },
+    ];
+    let state = stalledRun(planned(devices), head, "r1");
+    for (const check of devices) state = ask(state, gapRequest(state, check.id, `gap-${check.id}`));
+    // An offer bound without recorded rows, as before this rule, and the
+    // shown body as the host drew it: two checkbox rows.
+    let bound = state;
+    for (const request of ["gap-phone-close", "gap-pad-close"])
+      bound = recordValidation(
+        bound,
+        { kind: "decision", request, card: "checks", action: "accept" },
+        { ...ctx, head, decision: { offer: "checks-v1" } },
+      );
+    const body = validationRequestStrip(
+      bound.permissions.filter((item) =>
+        ["gap-phone-close", "gap-pad-close"].includes(item.request.id),
+      ),
+      "Accept",
+      "task-1",
+    );
+    const drawn = shownValidationRows(body);
+    expect(drawn).toEqual(["gap-phone-close", "gap-pad-close"]);
+    // The revision moves one row's binding away; the drawn rows keep the
+    // checklist two rows deep.
+    const moved = bind(bound, "checks", "checks-v2", ["gap-phone-close"]);
+    expect(
+      checklistApprovesNothing(moved, {
+        card: "checks",
+        offer: "checks-v1",
+        action: "accept",
+        ticked: [],
+        rows: drawn,
+      }),
+    ).toBe(true);
   });
 });
