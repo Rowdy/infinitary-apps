@@ -59,23 +59,38 @@ export function validationRequestsOf(binding: { request: string; gaps?: string[]
 }
 
 /**
+ * The request rows the shown offer carries (`validationRequestStrip`'s
+ * stamp): what a checklist showed the captain, whatever bindings a newer
+ * revision has since moved away from that offer.
+ */
+export function shownValidationRows(body: string): string[] | undefined {
+  const stamped = /data-inf-validation="task:\S+ ([^"]*)"/.exec(body);
+  const ids = stamped?.[1]?.trim().split(/\s+/).filter(Boolean);
+  return ids?.length ? ids : undefined;
+}
+
+/**
  * The offer a host retirement note replaced on a now-closed card's own
- * history: the note - the card's last offer - is what the captain dismissed,
- * and a retirement is the host storing it (`basis: "put"`) with the buttons
- * of the question it just preceded taken off. Only these structural facts
- * decide it: the closing row's body grows measured picture sizes that the
- * stored offers never carry (`CardStore.past`), so a note's shown words are
- * no key to what it retired (`renewingValidationQuestion`).
+ * history, starting from the offer the captain's closing interaction named:
+ * Got it records the note that was displayed, even while a newer question
+ * waits saved behind it, so the newest stored offer is not what the captain
+ * dismissed. A retirement is the host storing the note (`basis: "put"`) with
+ * the buttons of the question it just preceded taken off, and only these
+ * structural facts decide it: the closing row's body grows measured picture
+ * sizes that the stored offers never carry (`CardStore.past`), so a note's
+ * shown words are no key to what it retired (`renewingValidationQuestion`).
  */
 export function retiredQuestionOffer(observations: readonly CardObservation[]): string | undefined {
-  const last = observations.at(-1);
-  if (!last) return undefined;
+  const closing = observations.findLast((entry) => entry.kind === "action" && entry.payload.closes);
+  if (!closing || closing.offerId === null) return undefined;
+  const dismissed = closing.offerId;
   const offers = observations.flatMap((entry) =>
-    entry.kind === "offer" && entry.lifecycleId === last.lifecycleId ? [entry] : [],
+    entry.kind === "offer" && entry.lifecycleId === closing.lifecycleId ? [entry] : [],
   );
-  const note = offers.at(-1);
-  const question = offers.at(-2);
-  if (!note || !question) return undefined;
+  const at = offers.findIndex((offer) => offer.id === dismissed);
+  if (at < 1) return undefined;
+  const note = offers[at]!;
+  const question = offers[at - 1]!;
   if (note.payload.basis !== "put" || note.payload.actions.length > 0) return undefined;
   if (question.payload.actions.length === 0) return undefined;
   return question.id;

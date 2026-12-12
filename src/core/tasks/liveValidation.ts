@@ -641,11 +641,22 @@ export class StaleValidationDecisionError extends Error {}
 /**
  * INF-4497 finding 3: whether a click is the approval of a checklist of
  * several gaps with none of its rows ticked. Such a click accepts nothing,
- * so the card refuses it rather than recording every gap declined.
+ * so the card refuses it rather than recording every gap declined. The
+ * checklist is the rows the shown offer carried (`rows`, read off the shown
+ * body), never how many bindings a newer revision left on this offer: a
+ * revision that re-asks part of the checklist moves those bindings away, and
+ * the row still shown stayed unticked.
  */
 export function checklistApprovesNothing(
   state: LiveValidation,
-  input: { card: string; offer: string; action: string; ticked: readonly string[] },
+  input: {
+    card: string;
+    offer: string;
+    action: string;
+    ticked: readonly string[];
+    /** The request rows the shown offer carried, in its own words. */
+    rows?: readonly string[];
+  },
 ): boolean {
   const asked = state.permissions.filter(
     (permission) =>
@@ -653,8 +664,9 @@ export function checklistApprovesNothing(
       permission.decision?.card === input.card &&
       permission.decision.offer === input.offer,
   );
+  const shown = input.rows ?? asked.map((permission) => permission.request.id);
   return (
-    asked.length > 1 &&
+    shown.length > 1 &&
     asked.some((permission) => permission.decision?.action === input.action) &&
     !asked.some((permission) => input.ticked.includes(permission.request.id))
   );
@@ -672,6 +684,8 @@ export function decideValidation(
     head: string;
     /** INF-1824: the rows ticked on a checklist of several gaps; the rest stay held. */
     ticked?: readonly string[];
+    /** The request rows the shown offer carried, read off its shown body. */
+    rows?: readonly string[];
   },
 ): LiveValidation {
   const next = structuredClone(state);
@@ -681,7 +695,9 @@ export function decideValidation(
       permission.decision?.card === input.card &&
       permission.decision.offer === input.offer,
   );
-  const checklist = asked.length > 1;
+  // The checklist is what the shown offer asked, which a newer revision's
+  // bindings may have trimmed without the shown card changing.
+  const checklist = (input.rows ?? asked.map((permission) => permission.request.id)).length > 1;
   for (const permission of asked) {
     const accepting =
       permission.decision?.action === input.action &&

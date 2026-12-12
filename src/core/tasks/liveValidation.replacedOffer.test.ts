@@ -4,7 +4,7 @@ import type {
   ValidationScenario,
 } from "@shared/liveValidation";
 import { describe, expect, it } from "vitest";
-import { decideValidation, recordValidation } from "./liveValidation";
+import { checklistApprovesNothing, decideValidation, recordValidation } from "./liveValidation";
 
 /**
  * "One decision is one card offer" (docs/delivery-rigor.md), at the binder's
@@ -27,17 +27,6 @@ const scenario: ValidationScenario = {
   boundary: "Electron window and sandboxed card frame",
 };
 const ctx = { head, deviceId: null, at: 1 };
-const plan = () =>
-  recordValidation(
-    undefined,
-    {
-      kind: "plan",
-      previousRevision: 0,
-      reason: "The captain asked for keyboard access.",
-      scenarios: [scenario],
-    },
-    ctx,
-  );
 const review = (state: LiveValidation, version = head) =>
   recordValidation(
     state,
@@ -93,21 +82,9 @@ describe("a card revised after its version moves", () => {
       },
       { ...ctx, head: at },
     );
-  // The yeses the task keeps, as TaskDeliveries.decideLiveValidation keeps
-  // each yes to a check (INF-4446), none taken back.
-  const kept = (state: LiveValidation) =>
-    state.permissions.flatMap((item) =>
-      item.yes
-        ? [{ card: item.yes, words: item.answer?.label ?? "", at: item.answer?.at ?? 0 }]
-        : [],
-    );
-  const observed = (
-    state: LiveValidation,
-    at: string,
-    id: string,
-    untested: string[] = [],
-    allowances: (ReturnType<typeof kept>[number] & { revision?: number })[] = kept(state),
-  ) =>
+  // One run that could not reach either boundary: every scenario keeps an
+  // untested observation, which is what a gap request must name.
+  const stalledRun = (state: LiveValidation, at: string, id: string) =>
     recordValidation(
       state,
       {
@@ -116,33 +93,20 @@ describe("a card revised after its version moves", () => {
         head: at,
         scenarioRevision: state.scenarioRevision,
         completion: "complete",
-        verdict: untested.length ? "inconclusive" : "go",
-        reason: "Ran each check that could run.",
-        observations: state.scenarios.map((check) =>
-          untested.includes(check.id)
-            ? {
-                scenario: check.id,
-                result: "untested" as const,
-                live: false,
-                actual: "It could not run here.",
-                evidence: [],
-                standIns: [],
-                unproven: [check.expected],
-                attempted: ["A hermetic stand-in, which cannot reach the boundary."],
-                missingCapability: check.boundary,
-                reason: `${check.boundary} is not reachable from this computer.`,
-              }
-            : {
-                scenario: check.id,
-                result: "pass" as const,
-                live: true,
-                actual: check.expected,
-                evidence: ["transcript"],
-                standIns: [],
-                unproven: [],
-                attempted: [],
-              },
-        ),
+        verdict: "inconclusive",
+        reason: "Neither boundary was reachable from this computer.",
+        observations: state.scenarios.map((check) => ({
+          scenario: check.id,
+          result: "untested" as const,
+          live: false,
+          actual: "It could not run here.",
+          evidence: [],
+          standIns: [],
+          unproven: [check.expected],
+          attempted: ["A hermetic stand-in, which cannot reach the boundary."],
+          missingCapability: check.boundary,
+          reason: `${check.boundary} is not reachable from this computer.`,
+        })),
         evidence: [
           {
             id: "transcript",
@@ -153,10 +117,10 @@ describe("a card revised after its version moves", () => {
           },
         ],
       },
-      { ...ctx, head: at, allowances },
+      { ...ctx, head: at },
     );
   const ask = (state: LiveValidation, request: KeptValidationInput, at = head) =>
-    recordValidation(state, request, { ...ctx, head: at, allowances: kept(state) });
+    recordValidation(state, request, { ...ctx, head: at });
   // The same card at one of its own offers: a revision shows a new offer, as
   // the host's own binding does (`validationQuestion`'s record).
   function bind(
@@ -265,11 +229,11 @@ describe("a card revised after its version moves", () => {
       { ...scenario, id: "device-a", action: "Prove device-a on the real device." },
       { ...scenario, id: "device-b", action: "Prove device-b on the real device." },
     ];
-    let state = observed(planned(devices), head, "r1", ["device-a", "device-b"]);
+    let state = stalledRun(planned(devices), head, "r1");
     for (const check of devices) state = ask(state, gapRequest(state, check.id, `gap-${check.id}`));
     state = bind(state, "gaps", "gaps-v1", ["gap-device-a", "gap-device-b"]);
     // A new version lands; its gaps go on the same card, revised.
-    state = observed(planned(devices, state, later), later, "r2", ["device-a", "device-b"]);
+    state = stalledRun(planned(devices, state, later), later, "r2");
     const newer = ["gap-device-a-next", "gap-device-b-next"];
     for (const [index, check] of devices.entries())
       state = ask(state, gapRequest(state, check.id, newer[index]!, later), later);
@@ -290,6 +254,46 @@ describe("a card revised after its version moves", () => {
       ["gap-device-b", "requested"],
       ["gap-device-a-next", "approved"],
       ["gap-device-b-next", "approved"],
+    ]);
+  });
+
+  it("never lets the last row of a shown checklist approve itself unticked after a revision moves its sibling", () => {
+    const devices = [
+      { ...scenario, id: "phone-close", action: "Close the card from the phone app." },
+      { ...scenario, id: "pad-close", action: "Close the card from the iPad app." },
+    ];
+    let state = stalledRun(planned(devices), head, "r1");
+    for (const check of devices) state = ask(state, gapRequest(state, check.id, `gap-${check.id}`));
+    state = bind(state, "checks", "checks-v1", ["gap-phone-close", "gap-pad-close"]);
+    // The card, revised, asks the first gap as its own new question: the
+    // binder moves that row's binding to the saved offer while the shown
+    // card still carries both checkboxes.
+    const moved = bind(state, "checks", "checks-v2", ["gap-phone-close"]);
+    const shownRows = ["gap-phone-close", "gap-pad-close"];
+    // The row still bound to the shown offer was one of two, unticked: the
+    // click stays refused, and a direct decision answers it no approval.
+    expect(
+      checklistApprovesNothing(moved, {
+        card: "checks",
+        offer: "checks-v1",
+        action: "accept",
+        ticked: [],
+        rows: shownRows,
+      }),
+    ).toBe(true);
+    const clicked = decideValidation(moved, {
+      card: "checks",
+      offer: "checks-v1",
+      action: "accept",
+      label: "Accept",
+      head,
+      at: 9,
+      ticked: [],
+      rows: shownRows,
+    });
+    expect(clicked.permissions.map((item) => [item.request.id, item.state])).toEqual([
+      ["gap-phone-close", "requested"],
+      ["gap-pad-close", "declined"],
     ]);
   });
 });

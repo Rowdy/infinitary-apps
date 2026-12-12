@@ -241,7 +241,7 @@ describe("a card between its shown and saved offers", () => {
       cardConsents(
         delivery(asking("offer-v1")),
         { id: "ask", offerId: "offer-v2" },
-        { offerId: "offer-v1" },
+        { card: { offerId: "offer-v1" } },
       ).validationDecision,
     ).toBe(true);
     // An ask left on an offer both have replaced answers nowhere.
@@ -249,41 +249,109 @@ describe("a card between its shown and saved offers", () => {
       cardConsents(
         delivery(asking("offer-v1")),
         { id: "ask", offerId: "offer-v2" },
-        { offerId: "offer-v3" },
+        { card: { offerId: "offer-v3" } },
       ).validationDecision,
     ).toBe(false);
   });
 
+  it("holds each offer's consent on the task that offer's own revision carried", () => {
+    // A first mate's revision can move the card to another task while the
+    // earlier offer is still what the captain sees, and that offer's ask
+    // lives on the task it was asked on: the moved card's own record knows
+    // nothing of it, so reading both offers there misses the pending
+    // question.
+    const moved: TaskRecord["delivery"] = {
+      liveValidation: { permissions: [] },
+    } as unknown as TaskRecord["delivery"];
+    expect(
+      cardConsents(
+        moved,
+        { id: "ask", offerId: "offer-v2" },
+        {
+          card: { offerId: "offer-v1" },
+          delivery: delivery(asking("offer-v1")),
+        },
+      ).validationDecision,
+    ).toBe(true);
+  });
+
   it("reads its host retirement from the offer history, measured pictures or not", () => {
-    // The retirement note is the card's last offer, stored by the host with
-    // the question's buttons taken off; a dismissed note renews the question
-    // it followed. The closing row measures a note's pictures, so shown
-    // words are no key to what the host retired - only these facts are.
+    // The retirement note is the offer the captain's closing interaction
+    // named, stored by the host with the question's buttons taken off; a
+    // dismissed note renews the question it followed. The closing row
+    // measures a note's pictures, so shown words are no key to what the
+    // host retired - only these facts are.
     expect(
       retiredQuestionOffer([
         offerSighting("offer-a", "emitted", true),
         offerSighting("offer-note", "put", false),
+        dismissal("offer-note"),
       ]),
     ).toBe("offer-a");
     // A note card asked nothing: no question stands before its first offer.
-    expect(retiredQuestionOffer([offerSighting("offer-note", "put", false)])).toBeUndefined();
-    // The author's own quiet note is no retirement, and a card dismissed
-    // after a later revision is no dismissed retirement note either.
+    expect(
+      retiredQuestionOffer([offerSighting("offer-note", "put", false), dismissal("offer-note")]),
+    ).toBeUndefined();
+    // The author's own quiet note is no retirement.
     expect(
       retiredQuestionOffer([
         offerSighting("offer-a", "emitted", true),
         offerSighting("offer-note", "emitted", false),
+        dismissal("offer-note"),
       ]),
     ).toBeUndefined();
+    // A newer question saved behind the shown note changes nothing: Got it
+    // records the note that was displayed, and that note renews.
     expect(
       retiredQuestionOffer([
         offerSighting("offer-a", "emitted", true),
         offerSighting("offer-note", "put", false),
         offerSighting("offer-again", "emitted", true),
+        dismissal("offer-note"),
+      ]),
+    ).toBe("offer-a");
+    // A card dismissed on the newer question itself closed no retirement
+    // note: its own click was the answer to a live ask.
+    expect(
+      retiredQuestionOffer([
+        offerSighting("offer-a", "emitted", true),
+        offerSighting("offer-note", "put", false),
+        offerSighting("offer-again", "emitted", true),
+        dismissal("offer-again"),
       ]),
     ).toBeUndefined();
   });
 });
+
+function dismissal(closedOffer: string): CardObservation {
+  return {
+    seq: 2,
+    id: `act-${closedOffer}`,
+    kind: "action",
+    cardId: "ask",
+    lifecycleId: "life-1",
+    taskId: "task-1",
+    schemaVersion: 1,
+    captureVersion: 1,
+    recordedAt: 2,
+    actor: "captain",
+    source: "chrome",
+    offerId: closedOffer,
+    interactionId: `i-${closedOffer}`,
+    messageId: null,
+    build: null,
+    payload: {
+      actionId: "close",
+      recognized: true,
+      label: "Got it",
+      closes: true,
+      keepsOpen: false,
+      effect: null,
+      display: { fidelity: "matched" },
+      interactionSource: "shell",
+    },
+  } as unknown as CardObservation;
+}
 
 function offerSighting(
   id: string,

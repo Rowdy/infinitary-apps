@@ -666,9 +666,11 @@ export class CardEmits {
     // The note the captain dismissed renews only the ask the host retired on
     // that card, and neither the order requests were created in nor which
     // binding wrote last says it - a later request can be recorded before an
-    // earlier one is shown. The card's own offer history says it: a host
-    // retirement note following a question's offer, read structurally so a
-    // note whose pictures the closing row measured still renews.
+    // earlier one is shown, and a newer question can wait saved behind the
+    // note. The card's own offer history says it, read from the offer the
+    // closing interaction named: a host retirement note following a
+    // question's offer, read structurally so a note whose pictures the
+    // closing row measured still renews.
     const expired = (permissions ?? []).filter(
       (item) =>
         item.state === "expired" && item.answer === undefined && item.decision?.card === past.id,

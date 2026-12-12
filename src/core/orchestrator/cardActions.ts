@@ -49,6 +49,7 @@ import type { CaptainInputPlace } from "../devices/captainPlaces";
 import type { IntegrationAskTaken } from "../integrations";
 import { type MessageFile, withKeptFiles, withPastedFiles } from "../overflow";
 import { SECRETS_FROM_A_VIEW } from "../secrets/fromAWindow";
+import type { TaskRecord } from "../storage/taskRecords";
 import { checklistApprovesNothing, StaleValidationDecisionError } from "../tasks/liveValidation";
 import { TaskService } from "../tasks/taskService";
 import { answerTaskChoice } from "./answerTaskResponse";
@@ -84,6 +85,7 @@ import { reviewHistory } from "./reviewHistory";
 import { decliningAction, parseRunCardArg, rowOwnAnswers } from "./runCards";
 import { holdsMerge, type MergeBehind } from "./settleCardFacts";
 import { askedUnderCardLine } from "./threadWords";
+import { shownValidationRows } from "./validationQuestion";
 import type { TypedWake } from "./wakes";
 
 /** Typed refusal lets non-UI consumers retain the open card rather than accept it. */
@@ -762,20 +764,34 @@ export class CardActions {
     // live ask. A re-ask moves its binding to the saved revision while the
     // stage keeps showing the question, and resolving the card by id then
     // would close the newer question unheard; an expired ask holds its place
-    // for the same reason. Show the newest offer and refuse the click.
-    const askedOn = (offer: string | undefined) =>
+    // for the same reason. Each offer is asked on the task its own card
+    // revision carried: a first mate's revision can move the card to another
+    // task while the earlier offer is still what the stage shows. And the
+    // refusal stands for a body's script as for the footer: a frame action
+    // is no answer to the question, and passing it through would resolve
+    // the card by id and close the live ask unheard.
+    const shownDelivery = card.taskId
+      ? this.core.options.tasks.get(card.taskId)?.delivery
+      : undefined;
+    const savedCard = this.core.cards.get(card.id);
+    const savedDelivery = savedCard?.taskId
+      ? this.core.options.tasks.get(savedCard.taskId)?.delivery
+      : undefined;
+    const askedOn = (
+      offer: string | undefined,
+      deliveries: (TaskRecord["delivery"] | undefined)[],
+    ) =>
       offer !== undefined &&
-      Boolean(
-        associated?.delivery?.liveValidation?.permissions.some(
+      deliveries.some((delivery) =>
+        delivery?.liveValidation?.permissions.some(
           (item) => item.decision?.card === card.id && item.decision.offer === offer,
         ),
       );
     if (
       !validationDecision &&
-      source === "chrome" &&
-      (askedOn(card.offerId) ||
-        askedOn(this.core.cards.get(card.id)?.offerId) ||
-        askedOn(clickedOffer))
+      (askedOn(card.offerId, [shownDelivery, associated?.delivery]) ||
+        askedOn(savedCard?.offerId, [savedDelivery]) ||
+        askedOn(clickedOffer, [shownDelivery, savedDelivery, associated?.delivery]))
     ) {
       this.core.cards.showOpenCard(card.id);
       throw new CardChoiceUnavailableError("action-changed");
@@ -794,6 +810,9 @@ export class CardActions {
       }
       // INF-4497 finding 3: approving a checklist with no row ticked accepts
       // nothing, so it is refused and records no decision; the card stays.
+      // The rows are the ones this shown offer asked, read off its body - a
+      // newer revision may have moved part of the checklist's bindings away
+      // while this card stays what the captain sees.
       if (
         associated?.delivery?.liveValidation &&
         card.offerId &&
@@ -801,6 +820,7 @@ export class CardActions {
           card: card.id,
           offer: card.offerId,
           action: actionId,
+          rows: shownValidationRows(card.body),
           ticked: answers?.find((answer) => answer.name === VALIDATION_GAPS_FIELD)?.values ?? [],
         })
       ) {
@@ -967,6 +987,7 @@ export class CardActions {
               label: chosen.label,
               words: choiceWords(chosen.label, card.title, anythingElseOf(answers)),
               head: associated?.delivery?.validationHead ?? "",
+              rows: shownValidationRows(card.body),
               ticked:
                 answers?.find((answer) => answer.name === VALIDATION_GAPS_FIELD)?.values ?? [],
             });

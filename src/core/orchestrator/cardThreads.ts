@@ -395,11 +395,13 @@ export class CardThreads {
    * lets an author settle that visible consent by replying.
    */
   private consentOn(card: Card): boolean {
-    const record = card.taskId ? this.host.tasks.get(card.taskId) : undefined;
+    const deliveryOf = (taskId: string | undefined) =>
+      taskId ? this.host.tasks.get(taskId)?.delivery : undefined;
+    const shown = this.stack.shown(card.id);
     const { allowance, validationDecision } = cardConsents(
-      record?.delivery,
+      deliveryOf(card.taskId),
       card,
-      this.stack.shown(card.id),
+      shown ? { card: shown, delivery: deliveryOf(shown.taskId) } : undefined,
     );
     return allowance || validationDecision;
   }
