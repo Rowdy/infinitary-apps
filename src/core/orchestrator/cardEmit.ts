@@ -660,8 +660,14 @@ export class CardEmits {
   private renewingValidationQuestion(past: PastCard): boolean {
     if (!past.taskId) return false;
     const permissions = this.host.tasks.get(past.taskId)?.delivery?.liveValidation?.permissions;
-    const newest = permissions?.findLast((item) => item.decision?.card === past.id);
-    return newest?.state === "expired" && newest.answer === undefined;
+    // What the note can be is the newest offer's asks: a binding left on an
+    // offer this card has since replaced lives on no card, so only the last
+    // offer the card bound can have been the question left unanswered.
+    const onCard = (permissions ?? []).filter((item) => item.decision?.card === past.id);
+    const last = onCard.at(-1);
+    if (!last?.decision) return false;
+    const newest = onCard.filter((item) => item.decision?.offer === last.decision?.offer);
+    return newest.every((item) => item.state === "expired" && item.answer === undefined);
   }
 
   /**

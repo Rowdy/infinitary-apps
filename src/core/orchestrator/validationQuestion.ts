@@ -20,14 +20,21 @@ export type ValidationBinding = { request: string; action: string; gaps?: string
  */
 export type ShownQuestion = {
   id: string | undefined;
-  asks: (cardId: string, action: string) => boolean;
+  /**
+   * Whether the card is still up asking with its bound action on the very
+   * offer the request was bound to: a card the author revised shows a new
+   * question, and the ask left on the offer it replaced lives on no card.
+   */
+  asks: (cardId: string, action: string, offer: string) => boolean;
   /** Whether a card is the asker's own, which it may revise or close. */
   owns: (cardId: string) => boolean;
 };
 
-/** Whether a card on the stack still offers an action. */
+/** Whether a card on the stack still offers an action on the offer it shows. */
 export function stackAsks(cards: { get(id: string): Card | undefined }): ShownQuestion["asks"] {
-  return (cardId, action) => cards.get(cardId)?.actions.some((item) => item.id === action) ?? false;
+  return (cardId, action, offer) =>
+    cards.get(cardId)?.offerId === offer &&
+    (cards.get(cardId)?.actions.some((item) => item.id === action) ?? false);
 }
 
 export function validationRequestsOf(binding: { request: string; gaps?: string[] }): string[] {
@@ -85,7 +92,11 @@ export function refuseValidationBinding(
     const decision = permissions.find(
       (item) => item.request.id === id && item.state === "requested",
     )?.decision;
-    if (decision && decision.card !== shown.id && shown.asks(decision.card, decision.action))
+    if (
+      decision &&
+      decision.card !== shown.id &&
+      shown.asks(decision.card, decision.action, decision.offer)
+    )
       throw new Error(
         `Card refused: ${id} is already asked on card ${decision.card}, which is still up, and the captain answers it there.${shown.owns(decision.card) ? " That card is yours: revise it, or close it and ask the gap here." : ""}`,
       );
@@ -129,6 +140,11 @@ export function validationRequestStrip(
       "</dl></details>",
     ].join("");
   };
+  // The bound requests ride the shown body, so a revision that asks about
+  // other requests is a new offer even when every shown word repeats:
+  // without this, the post-write binder reads the replaced card's old offer
+  // and refuses a new request the old one no longer lives on.
+  const asked = ` data-inf-validation="${permissions.map((item) => item.request.id).join(" ")}"`;
   if (permissions.length > 1) {
     // INF-1824: one checklist for a version's gaps. Rows start unticked;
     // the click accepts exactly the ticked rows and keeps the rest held.
@@ -137,7 +153,7 @@ export function validationRequestStrip(
     // runs Check all: a script here would make the card a playable
     // preview, whose questions no key steps through.
     return [
-      '<section class="inf-call inf-call-gap" data-inf-call="gap">',
+      `<section class="inf-call inf-call-gap" data-inf-call="gap"${asked}>`,
       `<fieldset data-inf-options-only><legend>${escapeCardText(approvalLabel)} lets the ticked checks go ahead without live proof and keeps the rest held</legend>`,
       '<label><input type="checkbox" data-inf-check-all> Check all</label>',
       ...permissions.map(
@@ -151,7 +167,7 @@ export function validationRequestStrip(
   }
   if (request.kind === "gap") {
     return [
-      '<section class="inf-call inf-call-gap" data-inf-call="gap">',
+      `<section class="inf-call inf-call-gap" data-inf-call="gap"${asked}>`,
       `<div class="inf-call-k">${escapeCardText(approvalLabel)} lets this go ahead without live proof of</div>`,
       `<div class="inf-call-line" data-inf-call-line>${escapeCardText(permission.scenario.action)}</div>`,
       `<p class="inf-muted">${lasting}</p>`,
@@ -167,7 +183,7 @@ export function validationRequestStrip(
       ["What it uses", permission.scenario.resources ?? ""],
       ["Cost of one run", permission.scenario.cost ?? ""],
     ];
-    return `<section class="inf-panel"><h3>Check approval</h3><dl>${entries.map(([name, value]) => `<dt>${escapeCardText(name)}</dt><dd>${escapeCardText(value)}</dd>`).join("")}</dl><p>${escapeCardText(approvalLabel)} covers every later run of this check in this task, after fixes and on later versions, while each run uses only these and costs no more than this. It grants no merge permission.</p></section>`;
+    return `<section class="inf-panel"${asked}><h3>Check approval</h3><dl>${entries.map(([name, value]) => `<dt>${escapeCardText(name)}</dt><dd>${escapeCardText(value)}</dd>`).join("")}</dl><p>${escapeCardText(approvalLabel)} covers every later run of this check in this task, after fixes and on later versions, while each run uses only these and costs no more than this. It grants no merge permission.</p></section>`;
   }
   const entries: [string, string][] = [
     ["Version", request.head.slice(0, 7)],
@@ -185,7 +201,7 @@ export function validationRequestStrip(
   const exact = request.forgeWrite
     ? `<details><summary>Exact request</summary><pre>${escapeCardText(`${request.forgeWrite.host} ${request.forgeWrite.method} ${request.forgeWrite.path}\nBody SHA-256: ${request.forgeWrite.bodyDigest ?? "No body"}`)}</pre></details>`
     : "";
-  return `<section class="inf-panel"><h3>Validation action</h3><dl>${entries.map(([name, value]) => `<dt>${escapeCardText(name)}</dt><dd>${escapeCardText(value)}</dd>`).join("")}</dl>${exact}<p>This choice grants no merge permission and covers only this action.</p></section>`;
+  return `<section class="inf-panel"${asked}><h3>Validation action</h3><dl>${entries.map(([name, value]) => `<dt>${escapeCardText(name)}</dt><dd>${escapeCardText(value)}</dd>`).join("")}</dl>${exact}<p>This choice grants no merge permission and covers only this action.</p></section>`;
 }
 
 /**
@@ -304,7 +320,7 @@ function gapRoute(
   for (const item of state?.permissions ?? []) {
     if (item.request.kind !== "gap" || item.state !== "requested" || !state) continue;
     if (!standingGap(state, item)) continue;
-    if (item.decision && asks(item.decision.card, item.decision.action)) {
+    if (item.decision && asks(item.decision.card, item.decision.action, item.decision.offer)) {
       onOpenCards.push(`${item.request.id} on ${item.decision.card}`);
       continue;
     }

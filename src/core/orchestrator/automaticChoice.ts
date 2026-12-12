@@ -38,13 +38,18 @@ export type AutomaticChoiceFacts = {
  */
 export function cardConsents(
   delivery: TaskRecord["delivery"] | undefined,
-  cardId: string,
+  card: Pick<Card, "id" | "offerId">,
 ): Pick<AutomaticChoiceFacts, "allowance" | "validationDecision"> {
   return {
-    allowance: Boolean(delivery?.allowanceOffers?.some((offer) => offer.card === cardId)),
+    allowance: Boolean(delivery?.allowanceOffers?.some((offer) => offer.card === card.id)),
+    // The consent is what the shown offer asks: an ask left on an offer the
+    // card has replaced is answered nowhere, so it holds no card back.
     validationDecision: Boolean(
       delivery?.liveValidation?.permissions.some(
-        (permission) => permission.state === "requested" && permission.decision?.card === cardId,
+        (permission) =>
+          permission.state === "requested" &&
+          permission.decision?.card === card.id &&
+          permission.decision.offer === card.offerId,
       ),
     ),
   };

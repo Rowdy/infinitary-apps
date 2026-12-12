@@ -743,21 +743,16 @@ export class CardActions {
             approve?.();
           }
         : approve;
+    // A validation question is what the shown offer asks: a binding left on
+    // an offer the card has replaced answers nothing, so it neither makes a
+    // plain decision card strict nor blocks its click.
     const validationDecision = associated?.delivery?.liveValidation?.permissions.some(
-      (item) => item.state === "requested" && item.decision?.card === card.id,
+      (item) =>
+        item.state === "requested" &&
+        item.decision?.card === card.id &&
+        item.decision.offer === card.offerId,
     );
     if (validationDecision) {
-      if (
-        !associated?.delivery?.liveValidation?.permissions.some(
-          (item) =>
-            item.state === "requested" &&
-            item.decision?.card === card.id &&
-            item.decision.offer === card.offerId,
-        )
-      ) {
-        this.core.cards.showOpenCard(card.id);
-        throw new CardChoiceUnavailableError("action-changed");
-      }
       const gesture = submission === undefined ? undefined : gestureSchema.safeParse(submission);
       if (
         source !== "chrome" ||

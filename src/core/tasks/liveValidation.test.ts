@@ -913,14 +913,7 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
     at = head,
     ticked?: string[],
   ) {
-    let bound = state;
-    for (const request of requests)
-      bound = recordValidation(
-        bound,
-        { kind: "decision", request, card, action: "accept" },
-        { ...ctx, head: at, decision: { offer: `${card}-offer` } },
-      );
-    return decideValidation(bound, {
+    return decideValidation(bind(state, card, `${card}-offer`, requests, at), {
       card,
       offer: `${card}-offer`,
       action: "accept",
@@ -1368,6 +1361,9 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
   // waited, the crewmate could not bind the card's new request at all, because
   // the ask that card no longer shows still counted as sharing it.
   it("a card revised after a new commit binds its new request, and the replaced offer answers nothing", () => {
+    // The reviewed-effect setup at both heads: no pre-change exception, so
+    // each version's ask goes through the changed-branch guard and needs its
+    // own review clearance, as every effect does.
     const comment = (id: string, at: string) => ({
       kind: "request" as const,
       request: {
@@ -1384,26 +1380,44 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
         lastingEffects: "One comment",
         cleanup: "Delete the comment",
         access: "The app's GitHub sign-in",
-        preChange: true,
+        preChange: false,
         prerequisitePublication: false,
       },
     });
     const bound = bind(
-      ask(planned([claudeCheck]), comment("comment-first", head)),
+      review(ask(planned([claudeCheck]), comment("comment-first", head))),
       "comment-proof",
       "comment-proof-v1",
       ["comment-first"],
     );
-    // The crewmate commits while the card waits, then asks about the new version.
-    const next = ask(bound, comment("comment-next", later), later);
-    const revised = bind(next, "comment-proof", "comment-proof-v2", ["comment-next"], later);
+    // The crewmate commits while the card still shows its offer: the exact
+    // version still decides whether an approval stands, and nothing records.
+    expect(() =>
+      decideValidation(bound, {
+        card: "comment-proof",
+        offer: "comment-proof-v1",
+        action: "accept",
+        label: "Comment once",
+        head: later,
+        at: 6,
+      }),
+    ).toThrow("version changed");
+    // Asked about the new version and cleared at it, the same card, revised,
+    // binds its new request.
+    const revised = bind(
+      review(ask(bound, comment("comment-next", later), later), later),
+      "comment-proof",
+      "comment-proof-v2",
+      ["comment-next"],
+      later,
+    );
     const clicked = decideValidation(revised, {
       card: "comment-proof",
       offer: "comment-proof-v2",
       action: "accept",
       label: "Comment once",
       head: later,
-      at: 6,
+      at: 7,
     });
     // The click on the offer the card shows approves only its own request; the
     // ask left on the replaced offer stays unanswered, never approved.
@@ -1411,17 +1425,6 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
       ["comment-first", "requested"],
       ["comment-next", "approved"],
     ]);
-    // The exact version still decides whether an approval stands.
-    expect(() =>
-      decideValidation(clicked, {
-        card: "comment-proof",
-        offer: "comment-proof-v1",
-        action: "accept",
-        label: "Comment once",
-        head: later,
-        at: 7,
-      }),
-    ).toThrow("version changed");
   });
 
   it("a revised card asks the next version's gaps, while one offer never mixes two versions", () => {

@@ -391,7 +391,7 @@ export class CardThreads {
   /** Whether the card's task keeps a consent on it outside its actions (`cardConsents`). */
   private consentOn(card: Card): boolean {
     const record = card.taskId ? this.host.tasks.get(card.taskId) : undefined;
-    const { allowance, validationDecision } = cardConsents(record?.delivery, card.id);
+    const { allowance, validationDecision } = cardConsents(record?.delivery, card);
     return allowance || validationDecision;
   }
 

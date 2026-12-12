@@ -193,9 +193,10 @@ export class CardService {
       get: (id) => this.cards.get(id),
       task: (id) => host.tasks.get(id),
       runOf: (taskId) => host.tasks.capture.automationRunKept(taskId),
-      validationCard: (task, cardId) =>
-        task.delivery?.liveValidation?.permissions.some((item) => item.decision?.card === cardId) ??
-        false,
+      validationCard: (task, card) =>
+        task.delivery?.liveValidation?.permissions.some(
+          (item) => item.decision?.card === card.id && item.decision.offer === card.offerId,
+        ) ?? false,
       put: (card, options) => this.put(card, options),
       takeDown: (id, reason) => this.takeDown(id, reason),
     });
