@@ -6,6 +6,7 @@ import {
   settleEffectOf,
 } from "@shared/cards";
 import {
+  type LiveValidation,
   standingGap,
   VALIDATION_GAPS_FIELD,
   type ValidationPermission,
@@ -128,6 +129,8 @@ export function refuseValidationBinding(
   binding: ValidationBinding,
   permissions: readonly ValidationPermission[],
   shown: ShownQuestion,
+  /** The task's whole validation record and the version the emit is asked at. */
+  task: { state: LiveValidation | undefined; head: string },
 ): void {
   if (
     card.actions.some((action) => {
@@ -162,6 +165,31 @@ export function refuseValidationBinding(
       throw new Error(
         `Card refused: ${id} is already asked on card ${decision.card}, which is still up, and the captain answers it there.${shown.owns(decision.card) ? " That card is yours: revise it, or close it and ask the gap here." : ""}`,
       );
+  }
+  // One live question per card (the captain's scope): a card whose shown
+  // or saved offer still asks stands with that question. A revision may
+  // re-ask the same requests or replace asks that answer nothing any more
+  // - an effect whose version moved, a gap that no longer stands - but a
+  // distinct question the shown question can still answer goes on a card
+  // of its own, where answering the question on show cannot close it
+  // unheard.
+  if (shown.id && task.state) {
+    for (const held of task.state.permissions) {
+      if (
+        held.state !== "requested" ||
+        held.decision?.card !== shown.id ||
+        !shown.asks(shown.id, held.decision.action, held.decision.offer) ||
+        requests.includes(held.request.id)
+      )
+        continue;
+      const replaced =
+        (held.request.kind === "effect" && held.request.head !== task.head) ||
+        (held.request.kind === "gap" && !standingGap(task.state, held));
+      if (!replaced)
+        throw new Error(
+          `Card refused: this card still asks ${held.request.id}, which the captain can still answer, so a different question goes on a card of its own.`,
+        );
+    }
   }
   if (requests.length <= 1) return;
   if (
@@ -302,11 +330,20 @@ export function firstmateGapQuestion(
       throw new Error(
         "Card refused: your card binds only a task's recorded gap requests. A check approval or a validation effect is asked on its builder's own card.",
       );
-    refuseValidationBinding(card, binding, permissions, {
-      id: cardId,
-      asks,
-      owns: (other) => other.startsWith("card-fm-"),
-    });
+    refuseValidationBinding(
+      card,
+      binding,
+      permissions,
+      {
+        id: cardId,
+        asks,
+        owns: (other) => other.startsWith("card-fm-"),
+      },
+      {
+        state: task.delivery?.liveValidation,
+        head,
+      },
+    );
     head ||= permissions[0]?.request.head ?? "";
     // Refused here, before the card goes up, as the builder's card is.
     let state = task.delivery?.liveValidation;

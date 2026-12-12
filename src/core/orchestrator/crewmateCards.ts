@@ -715,6 +715,7 @@ export class CrewmateCards {
               asks: stackAsks(this.host.cards),
               owns: (other) => other.startsWith(crewmateCardId(task.id, "")),
             },
+            { state: current.delivery?.liveValidation, head },
           );
           let state = current.delivery?.liveValidation;
           for (const request of requests)

@@ -27,6 +27,7 @@ import { seedProject } from "../workspace/seedProject";
 fakeCrewTimersEachTest();
 
 const HEAD = "a".repeat(40);
+const NEXT = "b".repeat(40);
 const scenario = {
   id: "claude-run",
   source: "The captain's brief for the change.",
@@ -112,6 +113,9 @@ async function askedLive() {
     repoId: "proof",
   });
   await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(1));
+  // The task's version is readable, so a binding the author asks on goes
+  // to the guard instead of dying on the head read first.
+  vi.mocked(h.workspace.branchHead).mockResolvedValue(HEAD);
   await h.specs[0]?.onCard?.({
     id: "turn",
     title: "Proceed without the live turn?",
@@ -238,8 +242,44 @@ describe("a click that misses the live validation question", () => {
     ).toBe("requested");
     expect(h.supervisor.cards.get(card.id)?.status).toBe("ready");
     expect(h.supervisor.cards.shown(card.id)?.offerId).toBe(saved.offerId);
-    // The replacement stands as a live question: the harness binds its
-    // buttons to this offer, and its own click answers and ends the card.
+    // The refusal cleared and rewrote nothing: the request still waits,
+    // unanswered, bound to the saved offer.
+    const asked = () =>
+      h.tasks
+        .get(taskId)
+        ?.delivery?.liveValidation?.permissions.find((item) => item.request.id === "export-check");
+    expect(asked()?.state).toBe("requested");
+    expect(asked()?.decision?.offer).toBe(saved.offerId);
+    // The replacement stands as a live question, and the old offer answers
+    // nothing against it: naming the offer that left the stage is refused
+    // again, the binding and the card untouched.
+    expect(() =>
+      h.supervisor.cardActions.act(card.id, "accept", "chrome", undefined, {
+        id: "gesture-2",
+        offerId: shown.offerId,
+        lifecycleId: h.supervisor.cards.shown(card.id)?.lifecycleId,
+      }),
+    ).toThrow();
+    expect(asked()?.state).toBe("requested");
+    expect(h.supervisor.cards.get(card.id)?.status).toBe("ready");
+    // The preserved binding answers from the replacement itself, and the
+    // card ends.
+    h.supervisor.cardActions.act(card.id, "accept", "chrome", undefined, {
+      id: "gesture-3",
+      offerId: saved.offerId,
+      lifecycleId: h.supervisor.cards.shown(card.id)?.lifecycleId,
+    });
+    await tick();
+    expect(asked()?.state).toBe("approved");
+    expect(h.supervisor.cards.get(card.id)).toBeUndefined();
+  });
+
+  it("refuses a revision that brings a different question while the asked one still stands, and takes the same question re-asked", async () => {
+    // The card went up and holds its ask; the session stays live, and the
+    // task's record carries one more recorded check no card has asked.
+    const { h, taskId, card } = await askedLive();
+    const shown = h.supervisor.cards.shown(card.id);
+    if (!shown?.offerId) throw new Error("the asked card shows no offer");
     seedDelivery(h.tasks, taskId, {
       liveValidation: {
         ...noSurfaceProof(HEAD),
@@ -250,24 +290,129 @@ describe("a click that misses the live validation question", () => {
             scenario,
             state: "requested",
             at: 1,
-            decision: { card: card.id, offer: saved.offerId, action: "accept" },
+            decision: { card: card.id, offer: shown.offerId, action: "accept" },
+          },
+          {
+            request: { kind: "check", id: "fresh-check", head: HEAD, scenario: scenario.id },
+            scenario,
+            state: "requested",
+            at: 2,
           },
         ],
       } as unknown as TaskDelivery["liveValidation"],
     });
     await tick();
-    h.supervisor.cardActions.act(card.id, "accept", "chrome", undefined, {
-      id: "gesture-2",
-      offerId: saved.offerId,
-      lifecycleId: h.supervisor.cards.shown(card.id)?.lifecycleId,
+    // Asking the new question on this card is refused before either offer
+    // is written: the question on show can still be answered, and its
+    // answer would close this card with the new question unseen.
+    await expect(
+      h.specs[0]?.onCard?.({
+        id: "turn",
+        title: "Proceed without the fresh check?",
+        body: "<p>Accept, or keep the change held.</p>",
+        actions: [
+          { id: "accept", label: "Accept", default: true },
+          { id: "hold", label: "Keep the change held" },
+        ],
+        validationDecision: { request: "fresh-check", action: "accept" },
+      }),
+    ).rejects.toThrow("a different question goes on a card of its own");
+    expect(h.supervisor.cards.get(card.id)?.offerId).toBe(shown.offerId);
+    // Re-asking the question this card holds - the replaced offer's own -
+    // stands: the revision goes up as a saved replacement.
+    await h.specs[0]?.onCard?.({
+      id: "turn",
+      title: "Proceed without the live turn?",
+      body: "<p>Asked again about the current facts. Accept, or keep held.</p>",
+      actions: [
+        { id: "accept", label: "Accept", default: true },
+        { id: "hold", label: "Keep the change held" },
+      ],
+      validationDecision: { request: "export-check", action: "accept" },
     });
-    await tick();
-    expect(
+    expect(h.supervisor.cards.get(card.id)?.offerId).not.toBe(shown.offerId);
+    // The replaced case too: once the version moves, the effect this card
+    // still shows answers nothing, so a revision may bring the current
+    // version's different question onto the same card.
+    const saved = h.supervisor.cards.get(card.id);
+    // The version moved and the review there clears the new effect, as the
+    // Careful flow records it before the crewmate may ask.
+    const moved = noSurfaceProof(NEXT);
+    moved.reviews = moved.reviews.map((entry) => ({
+      ...entry,
+      effects: ["ship-note-effect"],
+    }));
+    seedDelivery(h.tasks, taskId, {
+      liveValidation: {
+        ...moved,
+        scenarios: [scenario],
+        permissions: [
+          {
+            request: {
+              kind: "effect",
+              id: "post-release-comment",
+              head: HEAD,
+              scenario: scenario.id,
+              action: "Post one comment on the change's pull request.",
+              destination: "The change's pull request on the forge.",
+              audience: "Everyone watching the pull request.",
+              visibility: "others",
+              persistent: true,
+              purpose: "Tell the people watching what shipped.",
+              lastingEffects: "One public comment that cannot be unwritten.",
+              cleanup: "None: the comment stays where it was posted.",
+              access: "The project's forge with the person's sign-in.",
+              preChange: false,
+              prerequisitePublication: false,
+            },
+            scenario,
+            state: "requested",
+            at: 3,
+            decision: { card: card.id, offer: shown.offerId, action: "accept" },
+          },
+          {
+            request: {
+              kind: "effect",
+              id: "ship-note-effect",
+              head: NEXT,
+              scenario: scenario.id,
+              action: "Ship the change and post its note.",
+              destination: "The project's default branch.",
+              audience: "Everyone using the next release.",
+              visibility: "others",
+              persistent: true,
+              purpose: "Deliver what the captain approved.",
+              lastingEffects: "The change ships and its note is posted.",
+              cleanup: "None: a ship is not taken back.",
+              access: "The project's forge with the person's sign-in.",
+              preChange: false,
+              prerequisitePublication: false,
+            },
+            scenario,
+            state: "requested",
+            at: 4,
+          },
+        ],
+      } as unknown as TaskDelivery["liveValidation"],
+    });
+    vi.mocked(h.workspace.branchHead).mockResolvedValue(NEXT);
+    await h.specs[0]?.onCard?.({
+      id: "turn",
+      title: "Ship the note at the new version?",
+      body: "<p>The asked version is gone; this one ships. Accept, or keep held.</p>",
+      actions: [
+        { id: "accept", label: "Accept", default: true },
+        { id: "hold", label: "Keep the change held" },
+      ],
+      validationDecision: { request: "ship-note-effect", action: "accept" },
+    });
+    expect(h.supervisor.cards.get(card.id)?.offerId).not.toBe(saved?.offerId);
+    const effects = () =>
       h.tasks
         .get(taskId)
-        ?.delivery?.liveValidation?.permissions.find((item) => item.request.id === "export-check")
-        ?.state,
-    ).toBe("approved");
-    expect(h.supervisor.cards.get(card.id)).toBeUndefined();
+        ?.delivery?.liveValidation?.permissions.filter((item) => item.request.kind === "effect");
+    expect(effects()?.find((item) => item.request.id === "post-release-comment")?.state).toBe(
+      "requested",
+    );
   });
 });
