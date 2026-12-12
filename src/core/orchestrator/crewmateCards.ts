@@ -916,6 +916,7 @@ export class CrewmateCards {
             ),
             shown.actions.find((action) => action.id === input.validationDecision?.action)?.label ??
               input.validationDecision.action,
+            task.id,
           )
         : "") +
       (input.standing ? standingStrip(input.standing.covers) : "") +

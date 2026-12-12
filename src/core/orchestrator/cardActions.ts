@@ -752,8 +752,26 @@ export class CardActions {
         item.decision?.card === card.id &&
         item.decision.offer === card.offerId,
     );
+    const gesture = submission === undefined ? undefined : gestureSchema.safeParse(submission);
+    // The offer the captain clicked from: what the stage showed them, which
+    // a newer saved write may already have replaced.
+    const clickedOffer = gesture?.success ? gesture.data.offerId : undefined;
+    // A click mounted on an offer that asked a validation question on this
+    // card is a validation click even after that ask no longer stands: the
+    // record's card may already hold a newer question the captain has not
+    // seen, and resolving it as an ordinary choice would close that ask.
+    if (
+      !validationDecision &&
+      source === "chrome" &&
+      clickedOffer !== undefined &&
+      associated?.delivery?.liveValidation?.permissions.some(
+        (item) => item.decision?.card === card.id && item.decision.offer === clickedOffer,
+      )
+    ) {
+      this.core.cards.showOpenCard(card.id);
+      throw new CardChoiceUnavailableError("action-changed");
+    }
     if (validationDecision) {
-      const gesture = submission === undefined ? undefined : gestureSchema.safeParse(submission);
       if (
         source !== "chrome" ||
         (gesture &&
@@ -980,12 +998,16 @@ export class CardActions {
         card.offerId,
         error.message,
       );
-      this.core.cards.put({
-        ...card,
-        actions: [],
-        title: "This validation question needs a new answer",
-        body: `<p>This question changed, so I accepted no answer.</p><p>The crewmate must ask about the current validation facts.</p>${card.body}`,
-      });
+      // The stale note replaces only the offer the click was made on: a
+      // newer question saved to this card meanwhile keeps its own stage and
+      // buttons, and a note of the old one would bury it unheard.
+      if (this.core.cards.get(card.id)?.offerId === card.offerId)
+        this.core.cards.put({
+          ...card,
+          actions: [],
+          title: "This validation question needs a new answer",
+          body: `<p>This question changed, so I accepted no answer.</p><p>The crewmate must ask about the current validation facts.</p>${card.body}`,
+        });
       this.core.cards.showOpenCard(card.id);
       // The app's own notice (INF-765): the captain's click was refused, so
       // it is neither his answer nor the first mate's steer, and it reopens

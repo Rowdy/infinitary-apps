@@ -654,20 +654,31 @@ export class CardEmits {
    * left as a note while its crewmate asks again, and the app tells that
    * crewmate to revise the same card. The captain closing that note is not
    * their read of a finished answer, so the renewed question may come back
-   * under its id. It is that note while the newest request bound to the card
-   * expired with no answer (`TaskDeliveries.expireValidationDecision`).
+   * under its id. It is that note when the dismissed card keeps, at the end
+   * of its body, the offer an expired unanswered binding on this card was
+   * bound to (`TaskDeliveries.expireValidationDecision`).
    */
   private renewingValidationQuestion(past: PastCard): boolean {
     if (!past.taskId) return false;
     const permissions = this.host.tasks.get(past.taskId)?.delivery?.liveValidation?.permissions;
-    // What the note can be is the newest offer's asks: a binding left on an
-    // offer this card has since replaced lives on no card, so only the last
-    // offer the card bound can have been the question left unanswered.
-    const onCard = (permissions ?? []).filter((item) => item.decision?.card === past.id);
-    const last = onCard.at(-1);
-    if (!last?.decision) return false;
-    const newest = onCard.filter((item) => item.decision?.offer === last.decision?.offer);
-    return newest.every((item) => item.state === "expired" && item.answer === undefined);
+    // The note the captain dismissed is the one ask the card last showed, and
+    // that is the one whose expiry lets the same id ask again. Neither the
+    // order requests were created in nor which binding wrote last says it - a
+    // later request can be recorded before an earlier one is shown - so match
+    // the ask to the note the host retired: a binding that expired
+    // unanswered on this card and whose offer body the note keeps whole.
+    const expired = (permissions ?? []).filter(
+      (item) =>
+        item.state === "expired" && item.answer === undefined && item.decision?.card === past.id,
+    );
+    // The retired question's body is kept whole at the end of the note, so
+    // the ask whose offer body the note ends with is the one it hosted.
+    return expired.some((item) => {
+      const offer = item.decision
+        ? this.host.cardStore.offer(past.id, item.decision.offer)
+        : undefined;
+      return !!offer && offer.payload.body !== "" && past.body.endsWith(offer.payload.body);
+    });
   }
 
   /**

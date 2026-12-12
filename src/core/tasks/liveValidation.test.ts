@@ -1357,9 +1357,8 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
     expect(() => decide(effect, "both", ["gap-one", "shared-comment"])).toThrow("only one");
   });
 
-  // Reported against the installed app: once a commit landed while its card
-  // waited, the crewmate could not bind the card's new request at all, because
-  // the ask that card no longer shows still counted as sharing it.
+  // The ask left on an offer the card replaced must not hold back that card's
+  // new request, whatever version it was asked at.
   it("a card revised after a new commit binds its new request, and the replaced offer answers nothing", () => {
     // The reviewed-effect setup at both heads: no pre-change exception, so
     // each version's ask goes through the changed-branch guard and needs its
@@ -1390,8 +1389,7 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
       "comment-proof-v1",
       ["comment-first"],
     );
-    // The crewmate commits while the card still shows its offer: the exact
-    // version still decides whether an approval stands, and nothing records.
+    // The crewmate commits while the card still shows its offer.
     expect(() =>
       decideValidation(bound, {
         card: "comment-proof",
@@ -1419,8 +1417,6 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
       head: later,
       at: 7,
     });
-    // The click on the offer the card shows approves only its own request; the
-    // ask left on the replaced offer stays unanswered, never approved.
     expect(clicked.permissions.map((item) => [item.request.id, item.state])).toEqual([
       ["comment-first", "requested"],
       ["comment-next", "approved"],
@@ -1440,7 +1436,7 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
     const newer = ["gap-device-a-next", "gap-device-b-next"];
     for (const [index, check] of devices.entries())
       state = ask(state, gapRequest(state, check.id, newer[index]!, later), later);
-    // One offer still asks about one version, whatever the card bound before it.
+    // One offer still asks about one version.
     expect(() => bind(state, "gaps", "gaps-v1", [newer[0]!], later)).toThrow("only one");
     const revised = bind(state, "gaps", "gaps-v2", newer, later);
     const clicked = decideValidation(revised, {

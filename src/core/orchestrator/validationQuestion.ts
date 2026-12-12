@@ -30,11 +30,22 @@ export type ShownQuestion = {
   owns: (cardId: string) => boolean;
 };
 
-/** Whether a card on the stack still offers an action on the offer it shows. */
-export function stackAsks(cards: { get(id: string): Card | undefined }): ShownQuestion["asks"] {
-  return (cardId, action, offer) =>
-    cards.get(cardId)?.offerId === offer &&
-    (cards.get(cardId)?.actions.some((item) => item.id === action) ?? false);
+/**
+ * Whether a card on the stack still offers an action on an offer: the
+ * displayed offer answers - that is what the captain sees and clicks - and a
+ * saved revision that is not shown yet keeps its ask reserved until it is
+ * shown or written again, so a question in the stage's waiting room is not
+ * asked twice (`docs/card-evidence.md`, the shown version).
+ */
+export function stackAsks(cards: {
+  get(id: string): Card | undefined;
+  shown(id: string): Card | undefined;
+}): ShownQuestion["asks"] {
+  return (cardId, action, offer) => {
+    const asksOn = (card: Card | undefined) =>
+      card?.offerId === offer && (card.actions.some((item) => item.id === action) ?? false);
+    return asksOn(cards.shown(cardId)) || asksOn(cards.get(cardId));
+  };
 }
 
 export function validationRequestsOf(binding: { request: string; gaps?: string[] }): string[] {
@@ -121,6 +132,8 @@ export function refuseValidationBinding(
 export function validationRequestStrip(
   permissions: readonly ValidationPermission[],
   approvalLabel: string,
+  /** The task whose recorded requests the strip asks about. */
+  owner: string,
 ): string {
   const permission = permissions[0] as ValidationPermission;
   const request = permission.request;
@@ -140,11 +153,11 @@ export function validationRequestStrip(
       "</dl></details>",
     ].join("");
   };
-  // The bound requests ride the shown body, so a revision that asks about
-  // other requests is a new offer even when every shown word repeats:
-  // without this, the post-write binder reads the replaced card's old offer
-  // and refuses a new request the old one no longer lives on.
-  const asked = ` data-inf-validation="${permissions.map((item) => item.request.id).join(" ")}"`;
+  // The bound requests and their owning task ride the shown body: request
+  // ids are task-local, so a card re-pointed at another task asks under a
+  // new offer even when every shown word repeats, and the post-write binder
+  // never reads an ask from one task as another's (`CardEvidence.stamp`).
+  const asked = ` data-inf-validation="task:${owner} ${permissions.map((item) => item.request.id).join(" ")}"`;
   if (permissions.length > 1) {
     // INF-1824: one checklist for a version's gaps. Rows start unticked;
     // the click accepts exactly the ticked rows and keeps the rest held.
@@ -268,7 +281,7 @@ export function firstmateGapQuestion(
   }
   const label = card.actions.find((action) => action.id === binding.action)?.label;
   return {
-    body: `${card.body}${validationRequestStrip(permissions, label ?? binding.action)}`,
+    body: `${card.body}${validationRequestStrip(permissions, label ?? binding.action, taskId)}`,
     record: (shownId, offer) => {
       if (!offer?.offerId) throw new Error("The validation decision has no kept offer.");
       for (const permission of permissions)
