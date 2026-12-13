@@ -35,6 +35,32 @@ export function validationAskHoldsCard(
 }
 
 /**
+ * Whether a distinct live question waits on the saved offer while another
+ * offer is on stage. The authoring boundary lets one card carry two asked
+ * offers only when the shown ask can no longer land an answer - a moved
+ * version, a lost clearance, a changed scenario - so any closing choice
+ * made from the shown offer while this waits would resolve the card by id
+ * and close the live replacement unheard. The click door refuses the
+ * choice and brings the replacement to the stage instead.
+ */
+export function replacementAwaitsBehind(
+  cardId: string,
+  offers: { shown?: string; saved?: string },
+  deliveries: (Delivery | undefined)[],
+): boolean {
+  const saved = offers.saved;
+  if (saved === undefined || saved === offers.shown) return false;
+  return deliveries.some((delivery) =>
+    delivery?.liveValidation?.permissions.some(
+      (item) =>
+        item.state === "requested" &&
+        item.decision?.card === cardId &&
+        item.decision.offer === saved,
+    ),
+  );
+}
+
+/**
  * The door's refusal of a stale click: the ask retires to a note on the
  * offer the click was made on alone, and the author gets the app's own
  * notice (INF-765): the captain's click was refused, so it is neither their

@@ -10,6 +10,7 @@ import { cardConsents } from "./automaticChoice";
 import { CardEvidence } from "./cardEvidence";
 import {
   firstmateGapQuestion,
+  heldAskOwners,
   refuseValidationBinding,
   retiredQuestionOffer,
   shownValidationRows,
@@ -155,6 +156,7 @@ describe("a replaced card offer", () => {
         } as unknown as EmittedCardInput,
         1,
         () => false,
+        () => [],
       );
       if (!asked) throw new Error("A first mate's own card asks its standing gap.");
       return asked.body;
@@ -540,8 +542,8 @@ describe("a card standing with its shown question", () => {
         1,
         (cardId, action, offer) =>
           cardId === "card-fm-gaps" && action === "accept" && offer === "offer-1",
-        // The card's owning task, read as the first mate's emitter reads it.
-        (cardId) => (cardId === "card-fm-gaps" ? "task-a" : undefined),
+        // The card's owning tasks, read as the first mate's emitter reads them.
+        (cardId) => (cardId === "card-fm-gaps" ? ["task-a"] : []),
       );
     expect(() => emit("task-b")).toThrow("on the task it belongs to now");
     // The same card may still re-ask its own task's standing gap.
@@ -558,5 +560,85 @@ describe("a card standing with its shown question", () => {
     });
     records["task-a"] = answered;
     expect(emit("task-b")?.body).toContain('data-inf-validation="task:task-b gap-check"');
+  });
+
+  it("judges every task whose offers a reply-held card carries, not the shown one's", () => {
+    // A reply-held first-mate card can show task A's obsolete offer while its
+    // saved revision carries task B's live gap; re-pointing it at task C
+    // must read both owners. Reading only the shown card's task - the old
+    // nullish fallback - checks A and C and silently overwrites B.
+    const shownCards = { taskId: "task-a" };
+    const savedCards = { taskId: "task-b" };
+    const cards = {
+      shown: () => shownCards,
+      get: () => savedCards,
+    };
+    expect(heldAskOwners(cards, "card-fm-gaps")).toEqual(["task-a", "task-b"]);
+    const asked = plannedGapState();
+    // Task A's ask cannot land: its scenario is gone, so A alone would let
+    // the re-point through.
+    const stateA: LiveValidation = {
+      ...asked,
+      scenarios: [],
+      permissions: asked.permissions.map((permission) => ({
+        ...permission,
+        decision: { card: "card-fm-gaps", action: "accept", offer: "offer-1" },
+      })),
+    };
+    // Task B's gap stands on the saved offer - the question a re-point would
+    // close unheard.
+    const stateB: LiveValidation = {
+      ...asked,
+      permissions: asked.permissions.map((permission) => ({
+        ...permission,
+        decision: { card: "card-fm-gaps", action: "accept", offer: "offer-2" },
+      })),
+    };
+    const records: Record<string, LiveValidation> = {
+      "task-a": stateA,
+      "task-b": stateB,
+      "task-c": plannedGapState(),
+    };
+    const tasks = {
+      get: (id: string) =>
+        records[id]
+          ? {
+              status: "active",
+              deviceId: null,
+              delivery: { liveValidation: records[id], validationHead: HEAD },
+            }
+          : undefined,
+      delivery: { recordLiveValidation: () => {} },
+    } as unknown as Pick<TaskService, "get" | "delivery">;
+    const emit = (taskId: string) =>
+      firstmateGapQuestion(
+        tasks,
+        {
+          id: "gaps",
+          taskId,
+          body: "<p>One check could not run here.</p>",
+          actions: [{ id: "accept", label: "Accept", default: true }],
+          validationDecision: { request: "gap-check", action: "accept" },
+        } as unknown as EmittedCardInput,
+        1,
+        (cardId, action, offer) =>
+          cardId === "card-fm-gaps" &&
+          action === "accept" &&
+          (offer === "offer-1" || offer === "offer-2"),
+        // Read through the same helper the first mate's emitter wires.
+        (cardId) => heldAskOwners(cards, cardId),
+      );
+    expect(() => emit("task-c")).toThrow("on the task it belongs to now");
+    // Once task B's gap is answered, the card carries no live question and
+    // the re-point stands as task C's own fresh offer.
+    records["task-b"] = decideValidation(stateB, {
+      card: "card-fm-gaps",
+      offer: "offer-2",
+      action: "accept",
+      label: "Accept",
+      at: 2,
+      head: HEAD,
+    });
+    expect(emit("task-c")?.body).toContain('data-inf-validation="task:task-c gap-check"');
   });
 });

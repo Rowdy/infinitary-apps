@@ -1,26 +1,30 @@
+import { PERSONAL_WORKSPACE_NAME } from "../../../src/core/paths";
 import type { LiveValidationInput } from "../../../src/shared/liveValidation";
 import type { ScriptedCall } from "../../helpers/scriptedCalls";
 import type { Scenario, ScenarioAnswer } from "../mockProvider";
-import { sinceLastUser } from "../providerRequest";
+import { contextRepos, sinceLastUser } from "../providerRequest";
 
 /**
  * "One decision is one card offer" (docs/delivery-rigor.md) on the desktop:
  * two routes for a click that misses the live validation question.
  *
- * `stale effect click`: the crewmate asks about a pending effect on its card
- * and closes its turn. The first mate commissions its review (the assigned
- * reviewer, not the author, clears the effect at the asked version), and its
- * passed verdict hands the builder back its turn: a second version lands and
- * the builder's next validation record refreshes the host's recorded head
- * while the offer on show stays as it was asked. Accepting the
- * still-displayed effect then answers nothing: the approval is tied to the
- * version it was asked at.
+ * `stale effect click`: the crewmate commits a version, records its plan and
+ * the effect request, and wakes the first mate; the first mate commissions
+ * its review (the assigned reviewer, not the author, clears the effect at
+ * the asked version), and its passed verdict hands the builder back its
+ * turn - where the card goes up, bound to the now-cleared effect. A second
+ * version lands and the builder's next validation record refreshes the
+ * host's recorded head while the offer on show stays as it was asked.
+ * Accepting the still-displayed effect then answers nothing with the exact
+ * version-expiry refusal: the approval is tied to the version it was asked
+ * at.
  *
- * `reasked validation offer`: the crewmate re-asks its question under the
- * same card id, so the revision stands behind the offer on show. A footer
- * click naming the replaced offer answers nothing while the re-ask waits
- * saved behind it and again after it reaches the stage, and only the
- * re-ask's own offer approves.
+ * `reasked validation offer`: the crewmate puts its card up, reports, then
+ * re-asks under the same card id in the same turn and holds its response
+ * open (the `staleOffer.ts` pattern): the revision waits saved behind the
+ * offer on show. A footer click naming the replaced offer answers nothing
+ * while the re-ask waits behind it and again after it reaches the stage,
+ * and only the re-ask's own offer approves.
  */
 
 export const STALE_EFFECT_MARKER = "stale effect click";
@@ -67,7 +71,12 @@ function report(text: string, validation?: LiveValidationInput): ScriptedCall {
   return { name: "report", args: validation ? { text, validation } : { text } };
 }
 
-/** The builder's turn before the review starts: the version, the plan, the effect, the card. */
+/**
+ * The builder's turn before the review starts: the version, the plan, the
+ * request. The card waits: `recordValidation` binds a non-pre-change effect
+ * only once the exact effect is cleared, so the card goes up on the turn
+ * the cleared review hands back (`postReviewSteps`).
+ */
 function effectSteps(head: string): ScriptedCall[] {
   return [
     report("The comment waits on your answer.", {
@@ -96,24 +105,28 @@ function effectSteps(head: string): ScriptedCall[] {
         prerequisitePublication: false,
       },
     }),
-    {
-      name: "emit_card",
-      args: {
-        title: STALE_EFFECT_TITLE,
-        body: "<p>The live proof is this version's; posting announces it. Accept, or leave the comment unposted.</p>",
-        validation_request: { request: "post-release-comment", action: STALE_EFFECT_ACCEPT.id },
-        actions: [{ ...STALE_EFFECT_ACCEPT, default: true }, STALE_EFFECT_HOLD],
-      },
-    },
     // Readable words for the first mate to commission the review from: the
     // host assigns the review's version when the reviewer's turn begins,
-    // while this branch still stands at the version the card asks about.
-    report(`The ask is up at this version; ${STALE_REVIEW_PHRASE}.`),
+    // while this branch still stands at the version the record asks about.
+    report(`The ask is recorded at this version; ${STALE_REVIEW_PHRASE}.`),
   ];
 }
 
-/** After the passed review's handoff: the next version lands and the builder's record follows it. */
+/**
+ * After the passed review's handoff: the card goes up bound to the cleared
+ * effect, the next version lands, and the builder's record follows it - so
+ * the shown offer stands at a version that has moved.
+ */
 const postReviewSteps: ScriptedCall[] = [
+  {
+    name: "emit_card",
+    args: {
+      title: STALE_EFFECT_TITLE,
+      body: "<p>The live proof is this version's; posting announces it. Accept, or leave the comment unposted.</p>",
+      validation_request: { request: "post-release-comment", action: STALE_EFFECT_ACCEPT.id },
+      actions: [{ ...STALE_EFFECT_ACCEPT, default: true }, STALE_EFFECT_HOLD],
+    },
+  },
   {
     name: "bash",
     args: {
@@ -182,9 +195,9 @@ function reaskSteps(head: string): ScriptedCall[] {
       STALE_REASK_TITLE,
       "<p>The live turn cannot run here. Proceed without it, or prove the turn first.</p>",
     ),
-    // A paced beat so the journey can catch the first offer while it is the
-    // live question, before the revision is written behind it.
-    { name: "bash", args: { command: "sleep 5" } },
+    // The report closes the first card out to the stage, as the report in
+    // `staleOffer.ts` does, so the re-ask below waits saved behind it.
+    report("The question is up; asking it again about the current facts."),
     // Asked again under the same id: the revision stands behind the offer
     // on show until a click brings it down.
     card(
@@ -205,6 +218,8 @@ function scenarioFor(
   firstSteps: (head: string) => ScriptedCall[],
   laterSteps: ScriptedCall[] | undefined,
   closing: string,
+  /** Keep the turn open after the last step, holding the revision saved behind. */
+  holdAtEnd = false,
 ): Scenario {
   return () =>
     ({ isFirstmate, wantsStream, body, latestUserTail, hasToolResults }) => {
@@ -215,7 +230,9 @@ function scenarioFor(
           latestUserTail.includes(STALE_REVIEW_PHRASE)
         ) {
           const builder = latestUserTail.match(/reported on task ([\w-]+)/)?.[1];
-          if (builder)
+          if (builder) {
+            // The builder's own project, never the personal workspace beside it.
+            const repo = contextRepos(body).find(([name]) => name !== PERSONAL_WORKSPACE_NAME);
             return {
               calls: [
                 {
@@ -224,12 +241,13 @@ function scenarioFor(
                     title: "Review the posting ask",
                     goal: "The posting ask's effect is reviewed at the version the card asks about.",
                     user_words: "review the change's pending posting effect",
-                    repo_id: "meterlab",
+                    ...(repo ? { repo_id: repo[1] } : {}),
                     shape: { review_of: builder },
                   },
                 },
               ],
             };
+          }
         }
         return undefined;
       }
@@ -248,7 +266,8 @@ function scenarioFor(
       const head = turn.results[0]?.match(/[0-9a-f]{40}/)?.[0];
       if (!head) throw new Error("The scripted crewmate needs its working copy's commit.");
       const next = firstSteps(head)[turn.results.length - 1];
-      return next ? { calls: [next] } : { text: closing };
+      if (!next) return holdAtEnd ? { held: true } : { text: closing };
+      return { calls: [next] };
     };
 }
 
@@ -264,4 +283,5 @@ export const reaskedValidationOffer = scenarioFor(
   reaskSteps,
   undefined,
   "The re-ask waits on your answer.",
+  true,
 );

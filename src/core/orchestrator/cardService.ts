@@ -57,6 +57,7 @@ import {
   type ThreadActivity,
   type ThreadOwed,
 } from "./cardThreads";
+import { replacementAwaitsBehind } from "./cardValidationClicks";
 import { ENDED_STAYS, EndedCards } from "./endedCards";
 import { HostCardStack } from "./hostCardStack";
 import { withHostAnswerer } from "./hostCards";
@@ -482,6 +483,20 @@ export class CardService {
     if (card.taskId && this.answerNoteForTask(card.taskId)?.id === card.id) {
       this.finishAnswer(card.taskId, submission);
       return "done";
+    }
+    const saved = this.cards.get(card.id);
+    if (
+      replacementAwaitsBehind(card.id, { shown: card.offerId, saved: saved?.offerId }, [
+        card.taskId ? this.host.tasks.get(card.taskId)?.delivery : undefined,
+        saved?.taskId ? this.host.tasks.get(saved.taskId)?.delivery : undefined,
+      ])
+    ) {
+      // Got it on a retired note is a closing choice too: while the saved
+      // revision carries a live question, closing by id would drop it
+      // unheard, so the press brings that question to the stage instead of
+      // recording anything.
+      this.showOpenCard(card.id);
+      return undefined;
     }
     this.readNote(card, NOTE_GOT_IT_LABEL, submission, true);
     return "got-it";

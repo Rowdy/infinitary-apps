@@ -60,6 +60,24 @@ export function stackAsks(cards: {
   };
 }
 
+/**
+ * The tasks whose offers a card may hold: its shown revision and its saved
+ * revision can carry different tasks - a reply-held card shows one task's
+ * offer while its saved revision asks another task's live question - so the
+ * authoring guard judges each offer against its own task, never one owner.
+ */
+export function heldAskOwners(
+  cards: {
+    shown(id: string): { taskId?: string } | undefined;
+    get(id: string): { taskId?: string } | undefined;
+  },
+  cardId: string,
+): string[] {
+  return [...new Set([cards.shown(cardId)?.taskId, cards.get(cardId)?.taskId])].filter(
+    (id): id is string => id !== undefined,
+  );
+}
+
 export function validationRequestsOf(binding: { request: string; gaps?: string[] }): string[] {
   return [binding.request, ...(binding.gaps ?? [])];
 }
@@ -167,12 +185,12 @@ export function refuseValidationBinding(
   /** The task's whole validation record and the version the emit is asked at. */
   task: { state: LiveValidation | undefined; head: string },
   /**
-   * The record of the task the shown card belongs to now, when this emit
-   * points the card at another task: request ids are task-local, so the
-   * old task's standing ask is a different question, and answering the new
-   * one on this card would close it unheard.
+   * The records of the tasks whose offers a card can hold - the shown and
+   * the saved revision may belong to different tasks: request ids are
+   * task-local, so each earlier task's standing ask is a different question,
+   * and answering the new one on this card would close it unheard.
    */
-  previous?: { state: LiveValidation; head: string },
+  previous?: readonly { state: LiveValidation; head: string }[],
 ): void {
   if (
     card.actions.some((action) => {
@@ -218,7 +236,8 @@ export function refuseValidationBinding(
   // carries one task's asks and is pointed elsewhere by a later emit.
   const records: { state: LiveValidation; head: string; sameTask: boolean }[] = [];
   if (task.state) records.push({ state: task.state, head: task.head, sameTask: true });
-  if (previous) records.push({ state: previous.state, head: previous.head, sameTask: false });
+  for (const prior of previous ?? [])
+    records.push({ state: prior.state, head: prior.head, sameTask: false });
   if (shown.id) {
     for (const record of records) {
       for (const held of record.state.permissions) {
@@ -357,8 +376,9 @@ export function firstmateGapQuestion(
   card: EmittedCardInput,
   now: number,
   asks: ShownQuestion["asks"],
-  /** Which task the card this emit revises belongs to now, read off the card itself. */
-  shownTaskOf?: (cardId: string) => string | undefined,
+  /** Which tasks the card this emit revises belongs to - its shown and its
+   * saved revision may carry different tasks' offers. */
+  cardOwners?: (cardId: string) => readonly string[],
 ): { body: string; record: (cardId: string, offer: Card | undefined) => void } | undefined {
   const binding = card.validationDecision;
   if (!binding) return undefined;
@@ -392,21 +412,26 @@ export function firstmateGapQuestion(
         state: task.delivery?.liveValidation,
         head,
       },
-      // A stable card re-pointed at another task leaves its earlier task's
-      // asks on it: read those against the record of the task that carries
-      // the card now, never only the incoming one's.
-      (() => {
-        if (!cardId) return undefined;
-        const ownerId = shownTaskOf?.(cardId);
-        if (!ownerId || ownerId === taskId) return undefined;
-        const owner = tasks.get(ownerId);
-        return owner?.delivery?.liveValidation
-          ? {
-              state: owner.delivery.liveValidation,
-              head: owner.delivery.validationHead ?? "",
-            }
-          : undefined;
-      })(),
+      // A stable card re-pointed at another task leaves its earlier tasks'
+      // asks on it - the stage may still show one task's obsolete offer
+      // while the saved revision holds another task's live question - so
+      // read those against every task that carries an offer here, never
+      // only the incoming one's.
+      cardId
+        ? (cardOwners?.(cardId) ?? [])
+            .filter((ownerId) => ownerId !== taskId)
+            .flatMap((ownerId) => {
+              const owner = tasks.get(ownerId);
+              return owner?.delivery?.liveValidation
+                ? [
+                    {
+                      state: owner.delivery.liveValidation,
+                      head: owner.delivery.validationHead ?? "",
+                    },
+                  ]
+                : [];
+            })
+        : undefined,
     );
     head ||= permissions[0]?.request.head ?? "";
     // Refused here, before the card goes up, as the builder's card is.

@@ -274,6 +274,191 @@ describe("a click that misses the live validation question", () => {
     expect(h.supervisor.cards.get(card.id)).toBeUndefined();
   });
 
+  it("refuses a Decline made from the obsolete shown ask while the replacement waits, which then answers from its own offer", async () => {
+    // The effect asked on the shown offer can no longer land - its version
+    // moved - and the revision saved behind asks the current question. The
+    // obsolete ask still counts as the shown offer's ask, so the click door,
+    // not only the binder's acceptance checks, must protect the replacement
+    // from every closing choice made on an offer that answers nothing.
+    const { h, taskId, card } = await askedLive();
+    const shown = h.supervisor.cards.shown(card.id);
+    if (!shown?.offerId) throw new Error("the asked card shows no offer");
+    await h.specs[0]?.onCard?.({
+      id: "turn",
+      title: "Proceed without the next live turn?",
+      body: "<p>The next turn cannot run here either. Accept, or keep held.</p>",
+      actions: [
+        { id: "accept", label: "Accept", default: true },
+        { id: "hold", label: "Keep the change held" },
+      ],
+    });
+    const saved = h.supervisor.cards.get(card.id);
+    if (!saved?.offerId || saved.offerId === shown.offerId)
+      throw new Error("the revision did not wait behind the shown question");
+    seedDelivery(h.tasks, taskId, {
+      liveValidation: {
+        ...noSurfaceProof(HEAD),
+        scenarios: [scenario],
+        permissions: [
+          {
+            request: {
+              kind: "effect",
+              id: "post-release-comment",
+              head: NEXT,
+              scenario: scenario.id,
+              action: "Post one comment on the change's pull request.",
+              destination: "The change's pull request on the forge.",
+              audience: "Everyone watching the pull request.",
+              visibility: "others",
+              persistent: true,
+              purpose: "Tell the people watching what shipped.",
+              lastingEffects: "One public comment that cannot be unwritten.",
+              cleanup: "None: the comment stays where it was posted.",
+              access: "The project's forge with the person's sign-in.",
+              preChange: false,
+              prerequisitePublication: false,
+            },
+            scenario,
+            state: "requested",
+            at: 2,
+            decision: { card: card.id, offer: shown.offerId, action: "accept" },
+          },
+          {
+            request: { kind: "check", id: "export-check", head: HEAD, scenario: scenario.id },
+            scenario,
+            state: "requested",
+            at: 3,
+            decision: { card: card.id, offer: saved.offerId, action: "accept" },
+          },
+        ],
+      } as unknown as TaskDelivery["liveValidation"],
+    });
+    await tick();
+    const asked = (id: string) =>
+      h.tasks
+        .get(taskId)
+        ?.delivery?.liveValidation?.permissions.find((item) => item.request.id === id);
+    // The ordinary alternate footer action resolves the card by id: while a
+    // distinct question waits on the saved offer it records nothing, declines
+    // even the obsolete ask nothing, and brings the replacement to the stage.
+    expect(() =>
+      h.supervisor.cardActions.act(card.id, "hold", "chrome", undefined, {
+        id: "gesture-1",
+        offerId: shown.offerId,
+        lifecycleId: shown.lifecycleId,
+      }),
+    ).toThrow();
+    await tick();
+    expect(asked("post-release-comment")?.state).toBe("requested");
+    expect(asked("export-check")?.state).toBe("requested");
+    expect(asked("export-check")?.decision?.offer).toBe(saved.offerId);
+    expect(h.supervisor.cards.get(card.id)?.status).toBe("ready");
+    expect(h.supervisor.cards.shown(card.id)?.offerId).toBe(saved.offerId);
+    // The preserved replacement answers from its own offer, and the card
+    // ends like any other answer.
+    h.supervisor.cardActions.act(card.id, "accept", "chrome", undefined, {
+      id: "gesture-2",
+      offerId: saved.offerId,
+      lifecycleId: h.supervisor.cards.shown(card.id)?.lifecycleId,
+    });
+    await tick();
+    expect(asked("export-check")?.state).toBe("approved");
+    expect(h.supervisor.cards.get(card.id)).toBeUndefined();
+  });
+
+  it("refuses Got it on a retired note while the saved revision carries the next question", async () => {
+    // The same protection at the note sibling of the closing choice: the
+    // retirement note stays on the stage while a re-ask is saved behind it,
+    // and Got it, which resolves by id, would drop that question unheard.
+    const { h, taskId, card } = await askedLive();
+    const shown = h.supervisor.cards.shown(card.id);
+    if (!shown?.offerId) throw new Error("the asked card shows no offer");
+    seedDelivery(h.tasks, taskId, {
+      liveValidation: {
+        ...noSurfaceProof(HEAD),
+        scenarios: [scenario],
+        permissions: [
+          {
+            request: { kind: "check", id: "export-check", head: HEAD, scenario: scenario.id },
+            scenario,
+            state: "requested",
+            at: 1,
+            decision: { card: card.id, offer: shown.offerId, action: "accept" },
+          },
+        ],
+      } as unknown as TaskDelivery["liveValidation"],
+    });
+    await tick();
+    // The scenario moves, and the click on the asked offer retires it to the
+    // note the refusal writes - no replacement waited when it was written.
+    const moved = { ...scenario, action: "Run two turns on Claude and read its replies." };
+    seedDelivery(h.tasks, taskId, {
+      liveValidation: {
+        ...noSurfaceProof(HEAD),
+        scenarios: [moved],
+        permissions: [
+          {
+            request: { kind: "check", id: "export-check", head: HEAD, scenario: scenario.id },
+            scenario,
+            state: "requested",
+            at: 1,
+            decision: { card: card.id, offer: shown.offerId, action: "accept" },
+          },
+        ],
+      } as unknown as TaskDelivery["liveValidation"],
+    });
+    expect(() =>
+      h.supervisor.cardActions.act(card.id, "accept", "chrome", undefined, {
+        id: "gesture-1",
+        offerId: shown.offerId,
+        lifecycleId: shown.lifecycleId,
+      }),
+    ).toThrow();
+    await tick();
+    const note = h.supervisor.cards.shown(card.id);
+    if (note?.actions.length) throw new Error("the refused offer did not retire to a note");
+    // The author re-asks the changed question behind the note, and the
+    // binding lands on the saved revision's own offer.
+    await h.specs[0]?.onCard?.({
+      id: "turn",
+      title: "Proceed without the live turn?",
+      body: "<p>The live turn cannot run here. Accept, or keep the change held.</p>",
+      actions: [
+        { id: "accept", label: "Accept", default: true },
+        { id: "hold", label: "Keep the change held" },
+      ],
+    });
+    const behind = h.supervisor.cards.get(card.id);
+    if (!behind?.offerId || behind.offerId === (note?.offerId ?? ""))
+      throw new Error("the re-ask did not wait behind the note");
+    seedDelivery(h.tasks, taskId, {
+      liveValidation: {
+        ...noSurfaceProof(HEAD),
+        scenarios: [moved],
+        permissions: [
+          {
+            request: { kind: "check", id: "export-check", head: HEAD, scenario: moved.id },
+            scenario: moved,
+            state: "requested",
+            at: 2,
+            decision: { card: card.id, offer: behind.offerId, action: "accept" },
+          },
+        ],
+      } as unknown as TaskDelivery["liveValidation"],
+    });
+    await tick();
+    // Got it on the note records nothing while that question waits: it
+    // brings the live question to the stage instead.
+    expect(h.supervisor.cards.pressNote(note as never)).toBeUndefined();
+    expect(h.supervisor.cards.shown(card.id)?.offerId).toBe(behind.offerId);
+    const asked = () =>
+      h.tasks
+        .get(taskId)
+        ?.delivery?.liveValidation?.permissions.find((item) => item.request.id === "export-check");
+    expect(asked()?.state).toBe("requested");
+    expect(asked()?.decision?.offer).toBe(behind.offerId);
+  });
+
   it("refuses a revision that brings a different question while the asked one still stands, and takes the same question re-asked", async () => {
     // The card went up and holds its ask; the session stays live, and the
     // task's record carries one more recorded check no card has asked.

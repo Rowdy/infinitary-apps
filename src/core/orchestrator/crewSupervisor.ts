@@ -82,7 +82,7 @@ import { eventWatchGoneWake } from "./startWakes";
 import { StoryNoteReads } from "./storyNoteReads";
 import { TaskMoves } from "./taskMoves";
 import { TaskPlacement } from "./taskPlacement";
-import { firstmateGapQuestion, stackAsks } from "./validationQuestion";
+import { firstmateGapQuestion, heldAskOwners, stackAsks } from "./validationQuestion";
 import type { TypedWake } from "./wakes";
 import { WorkPostures } from "./workPosture";
 import { deliverableOf } from "./workShape";
@@ -969,9 +969,10 @@ export class CrewSupervisor {
       input,
       this.now(),
       stackAsks(this.cards),
-      // The card's owning task before this write: a re-pointed card's held
-      // asks are judged against their own task, where they still stand.
-      (id) => this.cards.shown(id)?.taskId ?? this.cards.get(id)?.taskId,
+      // The tasks whose offers this card holds before this write, shown and
+      // saved: a re-pointed card's held asks are judged against their own
+      // tasks, where they still stand.
+      (id) => heldAskOwners(this.cards, id),
     );
     const id = this.cards.addFirstmateCard(
       gapQuestion ? { ...input, body: gapQuestion.body } : input,

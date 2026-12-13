@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
 import { TaskStore } from "../../src/core/storage/taskRecords";
 import type { Card } from "../../src/shared/cards";
@@ -107,6 +108,14 @@ function recordFacts(userDataDir: string, taskId: string) {
   });
 }
 
+/** The card row as the durable store keeps it, which may run ahead of the stage. */
+function savedRow(userDataDir: string, cardId: string) {
+  return readSavedData(userDataDir, (db) => {
+    const card = new CardStore(db).get(cardId);
+    return card ? { offerId: card.offerId, title: card.title } : undefined;
+  });
+}
+
 const cardRow = (page: LaunchedApp["page"], id: string) =>
   page
     .evaluate(() => window.infinitary.cards.list())
@@ -172,14 +181,17 @@ test.describe("a card ask whose version moved answers nothing", () => {
 
   test("the footer click on the still-displayed effect records no approval once the head moved", async () => {
     const { page, taskId } = await journey(launched, STALE_EFFECT_MARKER);
+    // The card goes up on the turn the cleared review hands back, so its
+    // binding stands: the run waits on the review, never on an uncleared ask.
     await expect(shownCard(page, STALE_EFFECT_TITLE)).toBeVisible({ timeout: 60_000 });
     await expect
       .poll(() => rowsOf(page, taskId))
       .toEqual([["release-comment", LIVE_VALIDATION_RESULT_WORDS.notRun]]);
     const cardId = await cardIdByTitle(page, STALE_EFFECT_TITLE);
-    const shown = (await cardRow(page, cardId))!;
-    // The review the first mate commissioned clears the effect at the asked
-    // version, and the builder's next record moves the host's recorded head
+    const shown = await cardRow(page, cardId);
+    if (!shown?.offerId) throw new Error("the asked card shows no offer");
+    // The review the first mate commissioned cleared the effect at the asked
+    // version, and the builder's next record moved the host's recorded head
     // under the ask - the offer on show is never revised.
     await expect
       .poll(() => {
@@ -201,6 +213,18 @@ test.describe("a card ask whose version moved answers nothing", () => {
     const after = recordFacts(userDataDir, taskId);
     expect(after.state).not.toBe("approved");
     expect(after.answerLabel).toBeUndefined();
+    // The refusal names its guard exactly: the asked version moved. A
+    // generic stale result could not tell the head guard from a clearance
+    // loss, which re-recording the plan also causes.
+    const reason = await page.evaluate(async (id) => {
+      const detail = await window.infinitary.tasks.detail(id);
+      const read = (entries: { text?: string | null }[]) =>
+        entries
+          .filter((entry) => String(entry.text ?? "").includes("ask again"))
+          .map((entry) => entry.text);
+      return [...read(detail.timeline ?? []), ...read(detail.events ?? [])];
+    }, taskId);
+    expect(reason).toContain("The validation request's version changed; ask again.");
   });
 });
 
@@ -229,51 +253,58 @@ test.describe("a replaced card offer answers nothing", () => {
 
   test("clicks naming the replaced offer answer nothing, and only the re-ask's own offer approves", async () => {
     const { page, taskId } = await journey(launched, STALE_REASK_MARKER);
-    // The first offer reaches the stage; its id is what a later click must
-    // no longer be able to answer with.
-    let asked: Card | undefined;
+    // The report closes the first card out to the stage; the re-ask under
+    // the same id holds the crewmate's next model response open, the way
+    // `staleOffer.ts` does, so the revision waits saved behind while the
+    // first offer is still what the captain sees. The held response is the
+    // deterministic window - no sleep.
+    await expect(shownCard(page, STALE_REASK_TITLE)).toBeVisible({ timeout: 60_000 });
+    const firstShown = await cardRow(page, await cardIdByTitle(page, STALE_REASK_TITLE));
+    const cardId = firstShown?.id ?? "";
+    const staleOffer = firstShown?.offerId;
+    if (!staleOffer) throw new Error("the asked card shows no offer");
+    await expect.poll(() => launched.mockProvider?.heldRequests(), { timeout: 60_000 }).toBe(1);
+    // The durable saved row ran ahead of the stage: the revision is written
+    // under the same id while the first offer is still displayed. The stage
+    // snapshot alone cannot see this, so the row is read from the store.
     await expect
-      .poll(
-        async () => {
-          asked = await page
-            .evaluate(() => window.infinitary.cards.list())
-            .then((cards: Card[]) => cards.find((card: Card) => card.title === STALE_REASK_TITLE));
-          return asked?.offerId;
-        },
-        { timeout: 60_000 },
-      )
-      .toBeTruthy();
-    const staleOffer = asked!.offerId!;
-    const cardId = asked!.id;
-    // The re-ask is written under the same id and waits saved behind the
-    // question on show: the saved row changed while the shown card did not.
-    await expect
-      .poll(async () => (await cardRow(page, cardId))?.title, { timeout: 60_000 })
+      .poll(async () => (await savedRow(userDataDir, cardId))?.title, { timeout: 60_000 })
       .toBe(STALE_REASK_TITLE_2);
-    const saved = (await cardRow(page, cardId))!;
+    const savedCard = await savedRow(userDataDir, cardId);
+    const saved = savedCard?.offerId;
+    if (!saved) throw new Error("the saved row carries no offer");
+    expect(savedCard?.title).toBeTruthy();
+    expect(saved).not.toBe(staleOffer);
     await expect(shownCard(page, STALE_REASK_TITLE)).toBeVisible();
+    await expectNoCard(page, STALE_REASK_TITLE_2);
     // The captain accepts while the re-ask waits behind: the click names
-    // the offer on show, which asks nothing. It records nothing, and the
-    // saved re-ask reaches the stage.
+    // the offer on show, whose binding has moved to the saved revision, so
+    // it records nothing and brings the saved question to the stage.
     await page.getByRole("button", { name: STALE_REASK_ACCEPT.label, exact: true }).click();
     await expect(shownCard(page, STALE_REASK_TITLE_2)).toBeVisible({ timeout: 60_000 });
     await expect
       .poll(() => rowsOf(page, taskId))
       .toEqual([["live-turn", LIVE_VALIDATION_RESULT_WORDS.notRun]]);
-    expect(recordFacts(userDataDir, taskId).state).toBe("requested");
+    const staged = recordFacts(userDataDir, taskId);
+    expect(staged.state).toBe("requested");
+    expect(staged.boundOffer).toBe(saved);
     // Against the standing re-ask, the replaced offer answers nothing too:
-    // the chrome click naming it is refused, the binding and the card
-    // untouched.
-    const refusal = await pressChrome(page, saved, STALE_REASK_ACCEPT.id, {
+    // the chrome click naming it is refused by name, the binding and the
+    // card untouched - the door's own action-changed refusal words.
+    const standing = await cardRow(page, cardId);
+    if (!standing) throw new Error("the standing re-ask left the stage");
+    const refusal = await pressChrome(page, standing, STALE_REASK_ACCEPT.id, {
       id: "replaced-offer-gesture",
       offerId: staleOffer,
-      lifecycleId: saved.lifecycleId,
+      lifecycleId: standing.lifecycleId,
     });
-    expect(refusal).not.toBe("answered without refusal");
+    expect(refusal).toBe(
+      "This action changed or still waits for other work. Read its current card before confirming.",
+    );
     await expect
       .poll(() => rowsOf(page, taskId))
       .toEqual([["live-turn", LIVE_VALIDATION_RESULT_WORDS.notRun]]);
-    expect(recordFacts(userDataDir, taskId).boundOffer).toBe(saved.offerId);
+    expect(recordFacts(userDataDir, taskId).boundOffer).toBe(saved);
     // The re-ask's own click approves: the captain's answer is the
     // replacement's, recorded on the offer it was made on, and the card
     // closes like any other answer.
@@ -285,7 +316,7 @@ test.describe("a replaced card offer answers nothing", () => {
     // fact that answers the route.
     const final = recordFacts(userDataDir, taskId);
     expect(final.state).toBe("approved");
-    expect(final.boundOffer).toBe(saved.offerId);
+    expect(final.boundOffer).toBe(saved);
     expect(final.answerLabel).toBe(STALE_REASK_ACCEPT.label);
   });
 });

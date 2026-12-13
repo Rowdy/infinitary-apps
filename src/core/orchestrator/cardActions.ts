@@ -71,7 +71,11 @@ import {
   placedNotes,
   withoutCarried,
 } from "./cardSubmissionValue";
-import { recordStaleValidationRefusal, validationAskHoldsCard } from "./cardValidationClicks";
+import {
+  recordStaleValidationRefusal,
+  replacementAwaitsBehind,
+  validationAskHoldsCard,
+} from "./cardValidationClicks";
 import { CardWriteAsks, type TakenCard } from "./cardWriteAsks";
 import { recordMergeClick } from "./carefulRepair";
 import type { CrewCore } from "./crewCore";
@@ -778,13 +782,23 @@ export class CardActions {
       ? this.core.options.tasks.get(savedCard.taskId)?.delivery
       : undefined;
     if (
-      !validationDecision &&
-      validationAskHoldsCard(
-        card.id,
-        { shown: card.offerId, saved: savedCard?.offerId, clicked: clickedOffer },
-        [shownDelivery, savedDelivery, associated?.delivery],
-      )
+      replacementAwaitsBehind(card.id, { shown: card.offerId, saved: savedCard?.offerId }, [
+        shownDelivery,
+        savedDelivery,
+        associated?.delivery,
+      ]) ||
+      (!validationDecision &&
+        validationAskHoldsCard(
+          card.id,
+          { shown: card.offerId, saved: savedCard?.offerId, clicked: clickedOffer },
+          [shownDelivery, savedDelivery, associated?.delivery],
+        ))
     ) {
+      // A closing choice - the acceptance, a Decline, any ordinary footer
+      // action - made from an offer whose own ask can no longer land while a
+      // distinct question waits on the saved offer resolves the card by id
+      // and closes that replacement unheard; it records nothing and brings
+      // the replacement to the stage.
       this.core.cards.showOpenCard(card.id);
       throw new CardChoiceUnavailableError("action-changed");
     }
