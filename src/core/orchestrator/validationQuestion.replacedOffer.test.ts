@@ -1,16 +1,23 @@
 import type { Card, CardObservation } from "@shared/cards";
 import type { LiveValidation, ValidationPermission } from "@shared/liveValidation";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import {
+  fakeCrewmate,
+  fakeCrewTimersEachTest,
+  intentOf,
+  setup,
+} from "../../../tests/helpers/crewHarness";
 import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { EmittedCardInput } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
 import { decideValidation, recordValidation } from "../tasks/liveValidation";
 import type { TaskService } from "../tasks/taskService";
+import { seedProject } from "../workspace/seedProject";
 import { cardConsents } from "./automaticChoice";
 import { CardEvidence } from "./cardEvidence";
 import {
   firstmateGapQuestion,
-  heldAskOwners,
   refuseValidationBinding,
   retiredQuestionOffer,
   shownValidationRows,
@@ -18,6 +25,8 @@ import {
   validationRequestStrip,
 } from "./validationQuestion";
 import { retireCheckQuestions } from "./validationQuestionRetire";
+
+fakeCrewTimersEachTest();
 
 /**
  * "One decision is one card offer" (docs/delivery-rigor.md): a card's ask is
@@ -562,83 +571,130 @@ describe("a card standing with its shown question", () => {
     expect(emit("task-b")?.body).toContain('data-inf-validation="task:task-b gap-check"');
   });
 
-  it("judges every task whose offers a reply-held card carries, not the shown one's", () => {
-    // A reply-held first-mate card can show task A's obsolete offer while its
-    // saved revision carries task B's live gap; re-pointing it at task C
-    // must read both owners. Reading only the shown card's task - the old
-    // nullish fallback - checks A and C and silently overwrites B.
-    const shownCards = { taskId: "task-a" };
-    const savedCards = { taskId: "task-b" };
-    const cards = {
-      shown: () => shownCards,
-      get: () => savedCards,
-    };
-    expect(heldAskOwners(cards, "card-fm-gaps")).toEqual(["task-a", "task-b"]);
-    const asked = plannedGapState();
-    // Task A's ask cannot land: its scenario is gone, so A alone would let
-    // the re-point through.
-    const stateA: LiveValidation = {
-      ...asked,
-      scenarios: [],
-      permissions: asked.permissions.map((permission) => ({
-        ...permission,
-        decision: { card: "card-fm-gaps", action: "accept", offer: "offer-1" },
-      })),
-    };
-    // Task B's gap stands on the saved offer - the question a re-point would
-    // close unheard.
-    const stateB: LiveValidation = {
-      ...asked,
-      permissions: asked.permissions.map((permission) => ({
-        ...permission,
-        decision: { card: "card-fm-gaps", action: "accept", offer: "offer-2" },
-      })),
-    };
-    const records: Record<string, LiveValidation> = {
-      "task-a": stateA,
-      "task-b": stateB,
-      "task-c": plannedGapState(),
-    };
-    const tasks = {
-      get: (id: string) =>
-        records[id]
-          ? {
-              status: "active",
-              deviceId: null,
-              delivery: { liveValidation: records[id], validationHead: HEAD },
-            }
-          : undefined,
-      delivery: { recordLiveValidation: () => {} },
-    } as unknown as Pick<TaskService, "get" | "delivery">;
-    const emit = (taskId: string) =>
-      firstmateGapQuestion(
-        tasks,
-        {
-          id: "gaps",
-          taskId,
-          body: "<p>One check could not run here.</p>",
-          actions: [{ id: "accept", label: "Accept", default: true }],
-          validationDecision: { request: "gap-check", action: "accept" },
-        } as unknown as EmittedCardInput,
-        1,
-        (cardId, action, offer) =>
-          cardId === "card-fm-gaps" &&
-          action === "accept" &&
-          (offer === "offer-1" || offer === "offer-2"),
-        // Read through the same helper the first mate's emitter wires.
-        (cardId) => heldAskOwners(cards, cardId),
-      );
-    expect(() => emit("task-c")).toThrow("on the task it belongs to now");
-    // Once task B's gap is answered, the card carries no live question and
-    // the re-point stands as task C's own fresh offer.
-    records["task-b"] = decideValidation(stateB, {
-      card: "card-fm-gaps",
-      offer: "offer-2",
-      action: "accept",
-      label: "Accept",
-      at: 2,
-      head: HEAD,
+  it("judges every task whose offers a reply-held card carries, not the shown one's", async () => {
+    // Reading only the displayed offer's owner misses the live gap on the
+    // saved offer. Exercise the emitter that supplies those owners.
+    const crewmate = fakeCrewmate();
+    const h = setup(crewmate);
+    seedProject(h.db, {
+      id: "retarget",
+      name: "retarget",
+      path: scratchDir("infinitary-retarget-"),
+      origin: "https://github.com/octo/retarget.git",
+      delivery: "direct-pr",
     });
-    expect(emit("task-c")?.body).toContain('data-inf-validation="task:task-c gap-check"');
+    vi.mocked(h.workspace.branchHead).mockResolvedValue(HEAD);
+    // One builder per task: each records the same-shaped gap under the
+    // task-local id every card here asks about.
+    const recordsGap = async (n: number) => {
+      const { taskId } = await h.supervisor.intake.commission({
+        title: `Hold the live turn ${n}`,
+        intent: intentOf(`hold the live turn ${n}`),
+        repoId: "retarget",
+      });
+      await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(n));
+      const report = h.specs[n - 1]?.onReport;
+      if (!report) throw new Error("the builder's report is not bound");
+      await report("The check.", undefined, {
+        validation: {
+          kind: "plan",
+          previousRevision: 0,
+          reason: "Prove one turn on the real model.",
+          scenarios: [scenario],
+        },
+      });
+      await report("None could run.", undefined, {
+        validation: {
+          kind: "run",
+          id: `hold-${n}`,
+          head: HEAD,
+          scenarioRevision: 1,
+          completion: "complete",
+          verdict: "inconclusive",
+          reason: "The subscription cannot be reached from this computer.",
+          observations: [
+            {
+              scenario: scenario.id,
+              result: "untested" as const,
+              live: false,
+              actual: "Not run.",
+              evidence: [],
+              standIns: [],
+              unproven: [scenario.expected],
+              attempted: ["A hermetic stand-in"],
+              missingCapability: scenario.boundary,
+              reason: "The subscription cannot be reached from this computer.",
+            },
+          ],
+          evidence: [],
+        },
+      });
+      await report("The gap needs your answer.", undefined, {
+        validation: {
+          kind: "request",
+          request: {
+            kind: "gap",
+            id: "gap-check",
+            head: HEAD,
+            scenario: scenario.id,
+            missingCapability: scenario.boundary,
+            reason: "The subscription cannot be reached from this computer.",
+            alternatives: [{ attempted: "A hermetic stand-in", result: "It cannot reach it." }],
+            remedies: ["Run it where the subscription is signed in."],
+          },
+        },
+      });
+      return { taskId, report };
+    };
+    const { taskId: taskA, report: reportA } = await recordsGap(1);
+    const { taskId: taskB } = await recordsGap(2);
+    const { taskId: taskC } = await recordsGap(3);
+    const accept = { id: "accept", label: "Accept the gap", default: true };
+    const hold = { id: "hold", label: "Keep the change held" };
+    // A revision of a reply-held card must answer the captain in-thread;
+    // the re-points do, exactly as the first mate answers in the app.
+    const emit = (taskId: string, revising = false) =>
+      h.supervisor.addFirstmateCard({
+        id: "gaps",
+        title: "Proceed without the live turn?",
+        body: "<p>One check could not run here.</p>",
+        actions: [accept, hold],
+        taskId,
+        ...(revising ? { reply: "Asked again on this card." } : {}),
+        validationDecision: { request: "gap-check", action: accept.id },
+      });
+    const asked = (taskId: string) =>
+      h.tasks
+        .get(taskId)
+        ?.delivery?.liveValidation?.permissions.find(
+          (permission) => permission.request.id === "gap-check",
+        );
+    const cardId = emit(taskA);
+    const shownOffer = h.supervisor.cards.shown(cardId)?.offerId;
+    if (!shownOffer) throw new Error("the first mate's gap card did not go up");
+    // The reply holds the displayed offer while the first mate saves a revision.
+    h.supervisor.cards.addMessage(cardId, "captain", "One moment.");
+    await reportA("The live turn is no longer part of this check.", undefined, {
+      validation: {
+        kind: "plan",
+        previousRevision: 1,
+        reason: "Remove the old check.",
+        scenarios: [],
+      },
+    });
+    expect(emit(taskB, true)).toBe(cardId);
+    expect(h.supervisor.cards.shown(cardId)).toMatchObject({ taskId: taskA, offerId: shownOffer });
+    const saved = h.supervisor.cards.get(cardId);
+    if (!saved?.offerId) throw new Error("the replacement has no saved offer");
+    expect(saved.taskId).toBe(taskB);
+    expect(saved.offerId).not.toBe(shownOffer);
+    const binding = { card: cardId, offer: saved.offerId, action: accept.id };
+    expect(asked(taskB)).toMatchObject({ state: "requested", decision: binding });
+
+    expect(() => emit(taskC, true)).toThrow("on the task it belongs to now");
+    expect(h.supervisor.cards.get(cardId)).toMatchObject({ taskId: taskB, offerId: saved.offerId });
+    expect(asked(taskB)).toMatchObject({ state: "requested", decision: binding });
+    expect(asked(taskB)?.answer).toBeUndefined();
+    expect(asked(taskC)?.decision).toBeUndefined();
   });
 });

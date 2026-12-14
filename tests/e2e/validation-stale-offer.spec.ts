@@ -34,11 +34,11 @@ import { expectNoCard, shownCard } from "./stack";
  *    nothing once the host's recorded head moves with the offer on show
  *    unrevised: the footer click is refused, the card retires to a
  *    buttonless note, and the ask records no approval.
- * 2. A re-ask under the same card id replaces the offer: a footer click
- *    naming the replaced offer answers nothing while the re-ask waits saved
- *    behind the question on show, and again once the re-ask stands on
- *    stage - only the re-ask's own offer approves, and the answer closes
- *    the card the ordinary way.
+ * 2. Accept on the obsolete offer brings the saved re-ask to the stage without
+ *    recording an answer. Retrying Accept with the obsolete offer is refused;
+ *    only the replacement's own Accept approves and closes the card.
+ *    Decline and Got it on distinct obsolete questions are covered in
+ *    `src/core/orchestrator/validationQuestion.staleClick.test.ts`.
  *
  * Real: the repository and the task's working copy, the validation record
  * and its one writer, the assigned review and its clearance, the card's
@@ -101,9 +101,10 @@ function recordFacts(userDataDir: string, taskId: string) {
       cleared: (delivery?.liveValidation?.reviews ?? []).some((review) =>
         review.effects.includes("post-release-comment"),
       ),
+      requestId: asked?.request.id,
       state: asked?.state,
       boundOffer: asked?.decision?.offer,
-      answerLabel: asked?.answer?.label,
+      answer: asked?.answer,
     };
   });
 }
@@ -200,6 +201,12 @@ test.describe("a card ask whose version moved answers nothing", () => {
       })
       .toBe(true);
     expect((await cardRow(page, cardId))?.offerId).toBe(shown.offerId);
+    const before = recordFacts(userDataDir, taskId);
+    expect(before).toMatchObject({
+      requestId: "post-release-comment",
+      state: "requested",
+      boundOffer: shown.offerId,
+    });
     // The captain accepts the effect as it stands on screen: the version it
     // was asked at is gone, so the door refuses and records nothing.
     await page.getByRole("button", { name: STALE_EFFECT_ACCEPT.label, exact: true }).click();
@@ -210,9 +217,17 @@ test.describe("a card ask whose version moved answers nothing", () => {
     await expect
       .poll(() => rowsOf(page, taskId))
       .toEqual([["release-comment", LIVE_VALIDATION_RESULT_WORDS.notRun]]);
+    expect(await cardRow(page, cardId)).toMatchObject({
+      title: "This validation question needs a new answer",
+      actions: [],
+    });
     const after = recordFacts(userDataDir, taskId);
-    expect(after.state).not.toBe("approved");
-    expect(after.answerLabel).toBeUndefined();
+    expect(after).toMatchObject({
+      requestId: before.requestId,
+      state: "expired",
+      boundOffer: shown.offerId,
+    });
+    expect(after.answer).toBeUndefined();
     // The refusal names its guard exactly: the asked version moved. A
     // generic stale result could not tell the head guard from a clearance
     // loss, which re-recording the plan also causes.
@@ -251,7 +266,7 @@ test.describe("a replaced card offer answers nothing", () => {
     await github?.close();
   });
 
-  test("clicks naming the replaced offer answer nothing, and only the re-ask's own offer approves", async () => {
+  test("Accept on the replaced offer answers nothing, and only the re-ask's own offer approves", async () => {
     const { page, taskId } = await journey(launched, STALE_REASK_MARKER);
     // The report closes the first card out to the stage; the re-ask under
     // the same id holds the crewmate's next model response open, the way
@@ -317,6 +332,6 @@ test.describe("a replaced card offer answers nothing", () => {
     const final = recordFacts(userDataDir, taskId);
     expect(final.state).toBe("approved");
     expect(final.boundOffer).toBe(saved);
-    expect(final.answerLabel).toBe(STALE_REASK_ACCEPT.label);
+    expect(final.answer?.label).toBe(STALE_REASK_ACCEPT.label);
   });
 });
