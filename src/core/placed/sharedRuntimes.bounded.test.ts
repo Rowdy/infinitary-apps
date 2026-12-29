@@ -6,6 +6,8 @@
  * only when it writes under the task's folders and nowhere else; a program
  * that is no runtime is never spared (docs/leftover-programs.md, "A shared
  * machine"). Every case below runs through the reader of a Mac's listing.
+ * A close ended a Colima installed with Nix, whose programs the system lists
+ * under Nix's wrapped names, so those names follow the same rule.
  */
 import { describe, expect, it } from "vitest";
 import { holdersFromLsof } from "./folderHolders";
@@ -26,8 +28,21 @@ const RUNTIMES = [
   "krunkit",
   "dockerd",
   "containerd-shim-runc-v2",
+  // As Nix names a program it wraps, whole on a Mac and cut to 15 characters on Linux.
+  ".limactl-wrapped",
+  ".limactl-wrappe",
+  ".qemu-system-x8",
 ];
-const PROGRAMS = ["node", "sleep", "zsh", "tart", "docker", "com.docker.cli", "Code Helper"];
+const PROGRAMS = [
+  "node",
+  "sleep",
+  "zsh",
+  "tart",
+  "docker",
+  ".docker-wrapped",
+  "com.docker.cli",
+  "Code Helper",
+];
 
 // Each file as lsof lists it, in the fields a real machine's listing had.
 const held = (access: string, type: string, name: string) => [

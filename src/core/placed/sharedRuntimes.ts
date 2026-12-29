@@ -49,8 +49,15 @@ const CLIENT = "com.docker.cli";
 /** Serves a machine's mounted folders and writes nothing else, so what it writes never shows whose it is. */
 const FOLDER_SERVER = "virtiofsd";
 
+/**
+ * A name as `RUNTIMES` spells it. Nix keeps a program it wraps as
+ * `.limactl-wrapped` and runs that file, so the system lists that name. Only
+ * the dot is taken: a cut name can lose the `-wrapped` that would prove it.
+ */
+const plainName = (name: string) => name.toLowerCase().replace(/^\./, "");
+
 export function isRuntime(name: string): boolean {
-  const lower = name.toLowerCase();
+  const lower = plainName(name);
   if (lower.startsWith(CLIENT)) return false;
   return lower.startsWith(FOLDER_SERVER) || RUNTIMES.some((known) => lower.startsWith(known));
 }
@@ -66,6 +73,6 @@ export type Writes = { inside: boolean; outside: boolean };
  */
 export function mayBeShared(name: string, writes: Writes): boolean {
   if (!isRuntime(name)) return false;
-  if (name.toLowerCase().startsWith(FOLDER_SERVER)) return true;
+  if (plainName(name).startsWith(FOLDER_SERVER)) return true;
   return writes.outside || !writes.inside;
 }
