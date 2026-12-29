@@ -75,7 +75,7 @@ export function holdersFromLsof(
   let holds = false;
   let writes = { inside: false, outside: false };
   const settle = () => {
-    if (pid > 0 && holds) holders.set(pid, { name, shared: mayBeShared(name, writes) });
+    if (pid > 0 && holds) holders.set(pid, { name, shared: mayBeShared(name, writes, "lsof") });
   };
   for (const line of text.split("\n")) {
     const field = line[0];
@@ -137,10 +137,10 @@ async function procHolders(
     const held = names.map((name) => name.replace(/ \(deleted\)$/, ""));
     if (!held.some((name) => under(name, prefixes) && !under(name, excluded))) continue;
     const name = (await readFile(`/proc/${pid}/comm`, "utf8").catch(() => "")).trim();
-    const written = isRuntime(name) ? await procWrittenFiles(pid) : [];
+    const written = isRuntime(name, "proc") ? await procWrittenFiles(pid) : [];
     const inside = written.filter((file) => under(file, prefixes)).length;
     const writes = { inside: inside > 0, outside: inside < written.length };
-    holders.set(pid, { name, shared: mayBeShared(name, writes) });
+    holders.set(pid, { name, shared: mayBeShared(name, writes, "proc") });
   }
   return holders;
 }
@@ -167,7 +167,11 @@ function windowsHolders(
         name: image ? programName(image) : "",
         shared:
           image !== undefined &&
-          mayBeShared(programName(image), { inside: under(image, prefixes), outside: false }),
+          mayBeShared(
+            programName(image),
+            { inside: under(image, prefixes), outside: false },
+            "windows",
+          ),
       });
   }
   return holders;
