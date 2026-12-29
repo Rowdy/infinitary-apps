@@ -124,8 +124,9 @@ async function lsofHolders(
 /**
  * A program's name from /proc, whole where a dotted one may be cut: only a
  * whole name tells Nix's `.limactl-wrapped` from another dotted program. The
- * program file holds it, except for a script, whose file is its interpreter;
- * no listed runtime is a script, so its name counts as whole too.
+ * program file holds it, with two exceptions. A program started through a link
+ * lists the link's name, so a runtime's file decides over it. A script's file
+ * is its interpreter, so its listed name stands; no listed runtime is a script.
  */
 async function procName(pid: number): Promise<{ name: string; reading: NameReading }> {
   const name = (await readFile(`/proc/${pid}/comm`, "utf8").catch(() => "")).trim();
@@ -133,7 +134,8 @@ async function procName(pid: number): Promise<{ name: string; reading: NameReadi
   const image = await readlink(`/proc/${pid}/exe`).catch(() => undefined);
   if (image === undefined) return { name, reading: "proc" };
   const file = basename(image.replace(/ \(deleted\)$/, ""));
-  return { name: file.startsWith(name) ? file : name, reading: "whole" };
+  const decides = file.startsWith(name) || isRuntime(file, "whole");
+  return { name: decides ? file : name, reading: "whole" };
 }
 
 /** Each of this user's programs' working folder and open files, read from /proc on Linux. */

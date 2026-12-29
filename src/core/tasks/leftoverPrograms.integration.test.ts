@@ -9,6 +9,7 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -313,8 +314,9 @@ describe("a closed task's leftover programs", () => {
   /**
    * The project's review of the fix for a Colima installed with Nix: Linux
    * lists 15 characters of a program's name, and an ordinary program whose
-   * dotted name fills them must still end with its task, while the machine
-   * program Nix wrapped, whose name is cut there too, keeps running.
+   * dotted name fills them must still end with its task, while a machine
+   * program Nix wrapped, whose name is cut there too, keeps running, also when
+   * its wrapped name is a link to the program.
    */
   it("tells a machine program Nix wrapped from another dotted one, however Linux cuts it", async () => {
     const root = scratchDir("infinitary-leftover-dotted-");
@@ -341,14 +343,16 @@ describe("a closed task's leftover programs", () => {
       return pid;
     };
     // A copy of Node, named by its title on Linux, as MachineWorld's machines are.
-    const program = async (name: string) => {
-      copyFileSync(process.execPath, join(outside, name), constants.COPYFILE_FICLONE);
-      chmodSync(join(outside, name), 0o755);
+    const program = async (name: string, file = name) => {
+      copyFileSync(process.execPath, join(outside, file), constants.COPYFILE_FICLONE);
+      chmodSync(join(outside, file), 0o755);
+      if (file !== name) symlinkSync(file, join(outside, name));
       const hold = `const fs = require("node:fs"); process.title = ${JSON.stringify(name)}; fs.openSync(process.argv[1], "r"); fs.writeFileSync(process.argv[2], ""); setTimeout(() => {}, 300_000);`;
       return start(name, "-e", hold);
     };
     try {
       const machine = await program(".limactl-wrapped");
+      const linked = await program(".qemu-system-x86_64-wrapped", "qemu-system-x86_64");
       const helper = await program(".colima-watcher");
       const scripted = ".colima-watcher-script";
       // Waits on a pipe nobody writes to, since a sleep of its own would outlive it.
@@ -358,7 +362,7 @@ describe("a closed task's leftover programs", () => {
 
       const report = await sweepLeftovers({ taskFolder, folders: [temp], graceMs: 2000 });
 
-      expect(await alive({ machine, helper, script })).toEqual({ machine });
+      expect(await alive({ machine, linked, helper, script })).toEqual({ machine, linked });
       expect(endedPids(report.programs)).toEqual([helper, script].sort());
     } finally {
       killAll(pids);
