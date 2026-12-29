@@ -114,12 +114,12 @@ describe("whether a holder may be shared", () => {
 
   it("takes a dotted name as cut only at the limit of the system that listed it", () => {
     const elsewhere = { inside: false, outside: true };
-    // Linux cuts a name to 15 characters, so a Nix name can lose its ending there.
+    // Linux cuts a name to 15 characters, so one read there alone can have lost Nix's ending.
     expect(mayBeShared(".limactl-wrappe", elsewhere, "proc")).toBe(true);
     expect(mayBeShared(".qemu-system-x8", elsewhere, "proc")).toBe(true);
     expect(mayBeShared(".colima-watch", elsewhere, "proc")).toBe(false);
-    // Windows lists a name whole, however long.
-    expect(mayBeShared(".colima-run.exe", elsewhere, "windows")).toBe(false);
-    expect(mayBeShared(".colima-folder-watch-helper.exe", elsewhere, "windows")).toBe(false);
+    // Windows lists a name whole, however long, and Linux's program file holds it whole.
+    expect(mayBeShared(".colima-run.exe", elsewhere, "whole")).toBe(false);
+    expect(mayBeShared(".colima-folder-watch-helper.exe", elsewhere, "whole")).toBe(false);
   });
 });

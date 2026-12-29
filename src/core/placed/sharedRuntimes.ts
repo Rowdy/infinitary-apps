@@ -49,8 +49,8 @@ const CLIENT = "com.docker.cli";
 /** Serves a machine's mounted folders and writes nothing else, so what it writes never shows whose it is. */
 const FOLDER_SERVER = "virtiofsd";
 
-/** How long a name each reading lists before it cuts it: a Mac's lsof, Linux's /proc and Windows, which lists it whole. */
-const CUT_AT = { lsof: 31, proc: 15, windows: Number.POSITIVE_INFINITY } as const;
+/** How long a name each reading lists before it cuts it: a Mac's lsof, Linux's /proc, and one known to be whole. */
+const CUT_AT = { lsof: 31, proc: 15, whole: Number.POSITIVE_INFINITY } as const;
 export type NameReading = keyof typeof CUT_AT;
 
 /**
