@@ -50,11 +50,15 @@ const CLIENT = "com.docker.cli";
 const FOLDER_SERVER = "virtiofsd";
 
 /**
- * A name as `RUNTIMES` spells it. Nix keeps a program it wraps as
- * `.limactl-wrapped` and runs that file, so the system lists that name. Only
- * the dot is taken: a cut name can lose the `-wrapped` that would prove it.
+ * Nix keeps a program it wraps as `.limactl-wrapped`, or with `_` after it
+ * when wrapped again, and runs that file, so the system lists that name. A
+ * name as long as the system's cut can have lost its `-wrapped`, so it counts
+ * too; any other dotted name is a program of its own.
  */
-const plainName = (name: string) => name.toLowerCase().replace(/^\./, "");
+const NIX_DOT = /^\.(?=.+-wrapped_*$|.{14}$|.{30}$)/;
+
+/** A name as `RUNTIMES` spells it. */
+const plainName = (name: string) => name.toLowerCase().replace(NIX_DOT, "");
 
 export function isRuntime(name: string): boolean {
   const lower = plainName(name);

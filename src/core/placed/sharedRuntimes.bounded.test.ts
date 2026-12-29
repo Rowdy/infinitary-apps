@@ -39,7 +39,8 @@ const PROGRAMS = [
   "zsh",
   "tart",
   "docker",
-  ".docker-wrapped",
+  // A dotted name that is neither one Nix gives nor long enough to be cut.
+  ".colima-watch",
   "com.docker.cli",
   "Code Helper",
 ];
